@@ -56,6 +56,11 @@ Edit `.env`:
 * `OTP_SECRET`: a long random string (the file shows a command to make one).
 * `WEB_OTP_DOMAIN` (optional): your site's domain, so Android Chrome can auto-fill the OTP.
 
+**Check the phone works first** (sends one SMS to your number and shows its progress):
+```bash
+node lab-website/server/send-test-sms.js 98XXXXXXXX
+```
+
 **3. Start it** (Node.js 18 or newer, no `npm install` needed)
 ```bash
 node lab-website/server/server.js
