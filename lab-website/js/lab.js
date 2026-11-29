@@ -41,13 +41,49 @@
 
   /* ---------- PIN ---------- */
   function unlock() { unlocked = true; $("#gate").hidden = true; $("#desk").hidden = false; known = new Set(DB.bookings().map((b) => b.id)); render(); }
-  try { if (sessionStorage.getItem(KEY) === "1") unlock(); } catch {}
-  $("#pin-form").addEventListener("submit", (e) => {
+  /* With the server running, the PIN is checked by the server (LAB_PIN in server/.env) and the desk
+     gets a token that lets it text patients through SMS Gateway for Android. Without it: demo PIN. */
+  let server = null;
+  const ready = (async () => {
+    if (location.protocol === "file:") return;
+    try {
+      const r = await fetch("api/config", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+      const j = r.ok ? await r.json() : {};
+      if (j.otp === "sms" || j.otp === "server-demo") server = j;
+    } catch {}
+    if (server?.labLogin) $(".demo-note").hidden = true;
+  })();
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { return null; } };
+  if (ss(KEY) === "1") unlock();
+  $("#pin-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if ($("#pin").value === String(C.labDeskPin)) { try { sessionStorage.setItem(KEY, "1"); } catch {} unlock(); }
-    else { $("#pin-err").textContent = "Wrong PIN"; $("#pin").value = ""; }
+    await ready;
+    const pin = $("#pin").value, err = $("#pin-err");
+    if (server?.labLogin) {
+      let r, j = {};
+      try { r = await fetch("api/lab/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) }); j = await r.json(); }
+      catch { err.textContent = "Couldn't reach the server."; return; }
+      if (!r.ok) { err.textContent = j.error || "Wrong PIN"; $("#pin").value = ""; return; }
+      ss(KEY, "1"); ss(KEY + ".token", j.token); return unlock();
+    }
+    if (pin === String(C.labDeskPin)) { ss(KEY, "1"); unlock(); if (server) toast("Patient SMS is off: add LAB_PIN to server/.env"); }
+    else { err.textContent = "Wrong PIN"; $("#pin").value = ""; }
   });
-  $("#lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });
+  $("#lock-btn").addEventListener("click", () => { ss(KEY, null); ss(KEY + ".token", null); location.reload(); });
+
+  async function textPatient(kind, b, facts = {}) {
+    await ready;
+    if (!server) return;                                   // demo: in-app notification only
+    const token = ss(KEY + ".token");
+    if (!token) return toast("SMS not sent: lock the desk and log in again with the server PIN");
+    try {
+      const r = await fetch("api/notify", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ kind, phone: b.phone, booking: { id: b.id, ...facts } }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { ss(KEY + ".token", null); return toast("Desk login expired: lock and log in again to send SMS"); }
+      toast(r.ok ? (j.demoText ? "Test mode SMS: " + j.demoText : `SMS sent to ${b.name}`) : (j.error || "Couldn't send the SMS"));
+    } catch { toast("Couldn't send the SMS"); }
+  }
   $("#sound-btn").addEventListener("click", (e) => { sound = !sound; e.target.textContent = sound ? "🔔 Sound on" : "🔕 Sound off"; if (sound) chime(); });
 
   /* ---------- render ---------- */
@@ -114,6 +150,7 @@
       const b = DB.getBooking(pk.dataset.paidOk); closeModal();
       DB.updateBooking(b.id, { paid: true, payMethod: "at-lab-paid", paidAt: Date.now() });
       DB.notify(b.phone, "Payment received", `We received ${inr(b.total)} at the lab for booking ${b.id}. Thank you!`, "paid");
+      textPatient("paid", b, { total: b.total });
       toast("Marked as paid"); return render();
     }
     const c = e.target.closest("[data-collect]");
@@ -133,6 +170,7 @@
         const now = Date.now(), eta = now + b.reportHours * 3600e3;
         DB.updateBooking(b.id, { status: "collected", collectedAt: now, reportEta: eta });
         DB.notify(b.phone, "Sample collected", `Your sample for ${b.id} was collected at ${fmtTime(now)}. Your report will be ready by ${fmtTime(eta)}.`, "collected");
+        textPatient("collected", b, { at: now, eta });
         closeModal(); toast("Sample collected – patient notified"); render();
       });
       return;
@@ -155,6 +193,7 @@
           const saved = DB.updateBooking(b.id, { status: "ready", readyAt: Date.now(), report });
           if (!saved) { toast("Storage full – try a smaller file"); return; }
           DB.notify(b.phone, "Report ready", `Your lab report for ${b.id} is ready. Open “My reports” on ${C.brand} to view and download it.`, "ready");
+          textPatient("ready", b);
           closeModal(); toast("Report sent – patient notified"); render();
         };
         const note = $("#rnote").value.trim();

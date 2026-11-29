@@ -66,6 +66,27 @@ Open `http://localhost:8080`. The login now sends a real SMS, and the yellow dem
 
 Opened without the server (double-clicking `index.html`, or the preview link), the site falls back to the on-screen demo OTP.
 
+### Booking and report SMS
+
+The same phone also texts patients at each step:
+
+| When | Sent by | Example SMS |
+|---|---|---|
+| Booking confirmed | patient's browser, after booking | `LabSetu: Booking LS261129-9474 confirmed. Visit Partner Diagnostic Lab, Narasaraopet on Sun, 29 Nov, 6:00 PM. Visit code 9603. Paid Rs 860.` |
+| Booking cancelled | patient's browser | `LabSetu: Booking LS261129-9474 is cancelled. Your Rs 860 will be refunded in 3-5 working days.` |
+| Payment received at the counter | lab desk, "Mark paid" | `LabSetu: Payment of Rs 250 received for LS261129-3025. Thank you!` |
+| Sample collected | lab desk, "Verify & collect" | `LabSetu: Sample for LS261129-9474 collected at 6:05 PM. Your report will be ready by 8:05 PM.` |
+| Report ready | lab desk, "Send report" | `LabSetu: Your lab report for LS261129-9474 is ready. Open My Reports at https://labsetu.in to view it.` |
+
+To turn it on, set `LAB_PIN` in `server/.env`. The lab desk then logs in with that PIN, which the server checks; the demo PIN in `js/data.js` stops working. Optionally set `PARTNER_LAB` and `SITE_URL` too.
+
+**Safeguards:**
+* The server writes every message from a fixed template and only accepts checked booking details (ID, time, 4-digit code, amount). Nobody can use your SIM to send their own text.
+* Patients can text only their own OTP-verified number.
+* Only a desk that logged in with `LAB_PIN` can text other numbers. PIN guessing locks out for 15 minutes after 5 wrong tries.
+* Each number gets at most 10 of these SMS per hour (`NOTIFY_MAX_PER_HOUR`).
+* Messages use plain characters ("Rs", not "₹"), so each one fits in a single SMS.
+
 ## Before going live (important)
 
 This version saves everything **in the browser** (localStorage), so it works with no server and is good for demos and design review. Real patients need a small backend:

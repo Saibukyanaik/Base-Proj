@@ -118,10 +118,24 @@
     if (otpMode === "sms") note.hidden = true;
     if (otpMode === "server-demo") note.lastChild.textContent = " Server test mode: the OTP is shown on screen. Add your SMS Gateway login in server/.env to send real SMS.";
   })();
-  async function postJSON(url, data) {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout(20000) });
+  async function postJSON(url, data, token) {
+    const headers = { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) };
+    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(data), signal: AbortSignal.timeout(20000) });
     let j = {}; try { j = await r.json(); } catch {}
     return { ...j, ok: r.ok && j.ok !== false };
+  }
+  /* Booking SMS: real SMS through the server (SMS Gateway for Android) when it's set up,
+     otherwise the on-screen demo SMS. The server builds the text; we only send booking facts. */
+  async function textPatient(kind, booking, demoHtml) {
+    await modeReady;
+    if (otpMode === "demo") { if (demoHtml) sms(demoHtml); return; }
+    if (!DB.token()) return toast("Log out and in again to get SMS updates", "info");
+    try {
+      const r = await postJSON("api/notify", { kind, booking }, DB.token());
+      if (r.demoText) sms(esc(r.demoText));
+      else if (r.ok) toast("SMS sent to " + fmtPhone(state.user.phone), "send");
+      else toast(r.error || "Couldn't send the SMS. Your booking is saved.", "info");
+    } catch { toast("Couldn't send the SMS. Your booking is saved.", "info"); }
   }
   function startResendTimer(t) {
     const btn = $("#resend");
@@ -495,7 +509,8 @@
     const msg = `Booking ${b.id} confirmed. Visit ${C.partnerLab} on ${fmtWhen(b.slot)}. Your visit code is ${b.visitCode}. ${b.paid ? "Payment received: " + inr(b.total) : "Please pay " + inr(b.total) + " at the lab"}.`;
     DB.notify(u.phone, "Booking confirmed", msg, "booking");
     state.seenNotes = new Set(DB.notes(u.phone).map((n) => n.id));
-    sms(`Booking <b>${b.id}</b> confirmed for ${esc(fmtWhen(b.slot))}. Visit code: <b>${b.visitCode}</b>. Report within ${rh} h of sample.`);
+    textPatient("booking", { id: b.id, slot: b.slot, visitCode: b.visitCode, total: b.total, paid: b.paid },
+      `Booking <b>${b.id}</b> confirmed for ${esc(fmtWhen(b.slot))}. Visit code: <b>${b.visitCode}</b>. Report within ${rh} h of sample.`);
     co.booking = b; co.step = "done";
     renderCheckout(); refreshChrome();
   }
@@ -1070,6 +1085,7 @@
     DB.notify(b.phone, "Booking cancelled", `Booking ${id} has been cancelled.${b.paid ? " Your payment of " + inr(b.total) + " will be refunded in 3–5 working days." : ""}`, "cancel");
     state.seenNotes = new Set(DB.notes(b.phone).map((n) => n.id));
     toast("Booking cancelled", "x"); route();
+    textPatient("cancel", { id, total: b.total, paid: b.paid });
   }
   function viewReport(id) {
     const b = DB.getBooking(id); if (!b?.report?.dataUrl) return;
