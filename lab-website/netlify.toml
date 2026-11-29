@@ -1,0 +1,11 @@
+# Netlify settings. In Netlify, set the project's Base directory to "lab-website".
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Secrets (SMSGATE_USERNAME, SMSGATE_PASSWORD, OTP_SECRET, LAB_PIN ...) are NOT set here:
+# add them in Netlify → Project configuration → Environment variables (scope: Functions).

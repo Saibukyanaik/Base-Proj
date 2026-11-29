@@ -71,6 +71,16 @@ Open `http://localhost:8080`. The login now sends a real SMS, and the yellow dem
 
 Opened without the server (double-clicking `index.html`, or the preview link), the site falls back to the on-screen demo OTP.
 
+### Online on Netlify (no computer needed)
+
+The same API also runs as a Netlify Function (`netlify/functions/api.mjs`), with its state kept in Netlify Blobs.
+1. Create a Netlify project from this repo with **Base directory** `lab-website`. The build command and the publish folder come from `netlify.toml`.
+2. In **Project configuration → Environment variables**, add these (scope: Functions):
+   * `SMSGATE_USERNAME`, `SMSGATE_PASSWORD`
+   * `OTP_SECRET`: required, a long random string
+   * `LAB_PIN`, `PARTNER_LAB`, and `SITE_URL` (your Netlify address)
+3. Deploy, and make sure the site is public (not behind Netlify team login), so that patients can open it.
+
 ### Booking and report SMS
 
 The same phone also texts patients at each step:
