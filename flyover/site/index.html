@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1440">
+<title>Kitefin — the calm planner</title>
+<style>
+@font-face{font-family:Geist;font-weight:400;src:url(../fonts/Geist-400.ttf)}
+@font-face{font-family:Geist;font-weight:500;src:url(../fonts/Geist-500.ttf)}
+@font-face{font-family:Geist;font-weight:600;src:url(../fonts/Geist-600.ttf)}
+@font-face{font-family:Geist;font-weight:700;src:url(../fonts/Geist-700.ttf)}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url(../fonts/InstrumentSerif-Italic.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;background:#fbfaf7;color:#16161c;font-family:Geist,sans-serif}
+section{position:relative;overflow:visible}
+.w{width:1200px;margin:0 auto;position:relative}
+.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.muted{color:#6b6b76}
+nav{height:84px;display:flex;align-items:center;justify-content:space-between;width:1200px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:21px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px}
+nav .links{display:flex;gap:34px;font-size:15px;color:#4a4a55}
+.btn{display:inline-flex;align-items:center;height:52px;padding:0 26px;border-radius:999px;background:#16161c;color:#fff;font-weight:500;font-size:16px}
+.btn.sm{height:40px;padding:0 18px;font-size:14px}
+.btn.light{background:#fff;color:#16161c;border:1px solid #e4e2dc}
+.chip{position:absolute;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 10px;border-radius:999px;background:#fff;font-size:15px;font-weight:500;border:1px solid #ecebe6}
+.chip i{width:26px;height:26px;border-radius:50%;display:inline-block}
+.card{background:#fff;border-radius:22px;border:1px solid #ecebe6}
+.photo{border-radius:20px;overflow:hidden;background-size:cover;background-position:center}
+h1{font-size:76px;line-height:1.02;letter-spacing:-.045em;font-weight:600}
+h2{font-size:56px;line-height:1.05;letter-spacing:-.04em;font-weight:600}
+h3{font-size:22px;letter-spacing:-.02em;font-weight:600}
+p{font-size:18px;line-height:1.55}
+.eyebrow{font-size:14px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#ff5a3c}
+.tile{width:32px;height:32px;border-radius:9px;background:#fff;border:1px solid #ecebe6;display:inline-flex;align-items:center;justify-content:center}
+.tile img{width:20px;height:20px}
+/* hero */
+#hero{height:860px;background:linear-gradient(180deg,#fdfbf6 0%,#f6f1ea 100%)}
+#hero .left{position:absolute;left:0;top:150px;width:600px}
+#hero .left p{margin:26px 0 38px;font-size:20px;width:500px}
+.cta{display:flex;align-items:center;gap:14px}
+.tiles{display:flex;gap:8px;margin-left:10px}
+.phone{position:absolute;left:720px;top:90px;width:340px;height:690px;border-radius:52px;background:#16161c;padding:12px}
+.screen{width:100%;height:100%;border-radius:41px;background:#fff;overflow:hidden;padding:54px 18px 18px;position:relative}
+.screen .notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:100px;height:28px;border-radius:20px;background:#16161c}
+.ev{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px;font-weight:500}
+.ev small{display:block;font-weight:400;opacity:.7;margin-top:3px;font-size:12px}
+/* sec2 */
+#view{height:900px;padding-top:24px}
+#view .head{text-align:center}
+#view .head p{width:620px;margin:18px auto 0}
+.row3{position:absolute;top:300px;left:0;width:1200px;height:500px}
+/* features */
+#features{height:900px;padding-top:40px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px}
+.feat{height:300px;padding:30px;position:relative}
+.feat .ic{width:52px;height:52px;border-radius:14px;margin-bottom:26px}
+.feat p{font-size:16px;margin-top:10px}
+/* split */
+#split{height:820px}
+/* stats */
+#stats{height:520px}
+.stat{height:220px;padding:34px}
+.stat b{display:block;font-size:64px;letter-spacing:-.04em;font-weight:600}
+/* integrations */
+#apps{height:560px}
+.appgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:48px}
+.app{height:120px;display:flex;align-items:center;justify-content:center}
+.app i{width:46px;height:46px;border-radius:13px;display:block}
+/* testimonial */
+#quote{height:760px;background:#f3efe8}
+.quote{position:absolute;left:160px;top:150px;width:880px;height:420px;padding:56px 64px}
+.quote blockquote{font-size:40px;line-height:1.22;letter-spacing:-.025em;font-weight:500}
+.who{display:flex;align-items:center;gap:14px;margin-top:40px}
+.avatar{width:56px;height:56px;border-radius:50%;background-size:cover}
+/* pricing */
+#pricing{height:720px;padding-top:90px}
+.price{height:400px;padding:34px;position:relative}
+.price b{font-size:52px;letter-spacing:-.04em;font-weight:600;display:block;margin:18px 0 6px}
+.price ul{list-style:none;margin-top:22px;font-size:15px;line-height:2.1;color:#4a4a55}
+/* footer */
+footer{height:600px;background:#16161c;color:#fff;padding-top:110px;border-radius:0}
+footer h2{font-size:88px;text-align:center}
+footer .cta{justify-content:center;margin-top:40px}
+footer .cols{display:flex;justify-content:space-between;margin-top:120px;font-size:14px;color:#9a9aa6}
+</style></head>
+<body>
+<section id="hero">
+  <nav><div class="brand"><img src="logo.svg" alt="">Kitefin</div>
+    <div class="links"><span>Product</span><span>Teams</span><span>Pricing</span><span>Changelog</span></div>
+    <span class="btn sm light">Sign in</span></nav>
+  <div class="w">
+    <div class="left">
+      <div class="eyebrow">The calm planner</div>
+      <h1 style="margin-top:18px">Your week,<br>planned in <span class="serif" style="font-weight:400">minutes.</span></h1>
+      <p class="muted">Kitefin turns tasks, meetings and focus time into one honest plan — and quietly fixes it when the day changes.</p>
+      <div class="cta"><span class="btn" data-layer="button">Start free</span>
+        <div class="tiles"><span class="tile" data-layer="tile"><img src="logo.svg"></span><span class="tile" data-layer="tile"><img src="logo.svg"></span><span class="tile" data-layer="tile"><img src="logo.svg"></span><span class="tile" data-layer="tile"><img src="logo.svg"></span></div></div>
+    </div>
+    <div class="phone" data-layer="phone"><div class="screen"><div class="notch"></div>
+      <div style="font-size:13px;color:#8b8b92">Tuesday</div><div style="font-size:26px;font-weight:600;letter-spacing:-.03em;margin:2px 0 16px">Today’s plan</div>
+      <div class="ev" style="background:#fff0e9;color:#b3401f">Deep work · roadmap<small>9:00 – 11:00</small></div>
+      <div class="ev" style="background:#eef0ff;color:#3a3fb0">Team sync<small>11:30 – 12:00</small></div>
+      <div class="ev" style="background:#eaf7f0;color:#21704a">Lunch walk<small>12:30 – 13:15</small></div>
+      <div class="ev" style="background:#fff7e0;color:#8a6200">Design review<small>14:00 – 15:00</small></div>
+      <div class="ev" style="background:#f3eefe;color:#6a3fb0">Inbox zero<small>15:30 – 16:00</small></div>
+      <div class="ev" style="background:#eef6ff;color:#245e9e">Plan tomorrow<small>17:00 – 17:15</small></div>
+      <div class="ev" style="background:#f6f6f4;color:#555">Gym<small>18:00 – 19:00</small></div>
+    </div></div>
+    <span class="chip" data-layer="chip" style="left:1000px;top:200px"><i style="background:#ffd9c9"></i>Focus · 2h</span>
+    <span class="chip" data-layer="chip" style="left:610px;top:430px"><i style="background:#d9defd"></i>Auto-reschedule</span>
+    <span class="chip" data-layer="chip" style="left:1020px;top:610px"><i style="background:#cfeedd"></i>3 tasks moved</span>
+  </div>
+</section>
+
+<section id="view"><div class="w">
+  <div class="head"><div class="eyebrow">One view</div><h2 style="margin-top:14px">Everything, in one <span class="serif" style="font-weight:400">calm</span> view</h2>
+  <p class="muted">Calendar, tasks and notes finally live together, so your plan is always the real one.</p></div>
+  <div class="row3">
+    <div class="photo" data-layer="photo" style="position:absolute;left:0;top:60px;width:340px;height:400px;background-image:url(img/photo2.svg)"></div>
+    <div class="photo" data-layer="photo" style="position:absolute;left:370px;top:0;width:460px;height:500px;background-image:url(img/photo1.svg)"></div>
+    <div class="photo" data-layer="photo" style="position:absolute;left:860px;top:60px;width:340px;height:400px;background-image:url(img/photo3.svg)"></div>
+    <span class="chip" data-layer="chip" style="left:-90px;top:-40px"><i style="background:#ffe6a8"></i>Notes linked</span>
+    <span class="chip" data-layer="chip" style="left:1110px;top:400px"><i style="background:#ffd0dc"></i>Calendar synced</span>
+  </div>
+</div></section>
+
+<section id="features"><div class="w">
+  <div class="eyebrow">Features</div><h2 style="margin-top:14px;width:760px">Small tools that add up to a <span class="serif" style="font-weight:400">quieter</span> day</h2>
+  <div class="grid">
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#ffe4d8"></div><h3>Auto-planning</h3><p class="muted">Drop in tasks with rough sizes. Kitefin finds them a home between meetings.</p></div>
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#e1e5ff"></div><h3>Focus guard</h3><p class="muted">Protects deep-work blocks and suggests better times when someone books over them.</p></div>
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#d7f2e4"></div><h3>Gentle rescheduling</h3><p class="muted">Ran late? Everything slides without you dragging a single block.</p></div>
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#fff0c2"></div><h3>Shared rhythms</h3><p class="muted">Team-wide no-meeting mornings that actually stay meeting-free.</p></div>
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#f0e3ff"></div><h3>Weekly review</h3><p class="muted">A five-minute look back that tells you where your time really went.</p></div>
+    <div class="card feat" data-layer="card"><div class="ic" style="background:#dceeff"></div><h3>Works offline</h3><p class="muted">Plan on the train. Everything syncs the moment you’re back.</p></div>
+  </div>
+</div></section>
+
+<section id="split"><div class="w">
+  <div class="photo" data-layer="photo" style="position:absolute;left:0;top:60px;width:600px;height:640px;background-image:url(img/photo4.svg)"></div>
+  <span class="chip" data-layer="chip" style="left:440px;top:560px"><i style="background:#d9defd"></i>Weekly review ready</span>
+  <div style="position:absolute;left:680px;top:170px;width:520px">
+    <div class="eyebrow">Built for real weeks</div>
+    <h2 style="margin-top:14px">Plans that bend, <span class="serif" style="font-weight:400">not break</span></h2>
+    <p class="muted" style="margin-top:22px">When a meeting runs long or a task takes twice the time, Kitefin re-flows the rest of your day in a second and tells you what moved.</p>
+    <div class="card" data-layer="card" style="margin-top:36px;padding:22px 24px;display:flex;gap:16px;align-items:center"><div style="width:44px;height:44px;border-radius:12px;background:#ffe4d8"></div><div><b style="font-weight:600">2 tasks moved to Thursday</b><div class="muted" style="font-size:14px">Your focus block stayed put.</div></div></div>
+  </div>
+</div></section>
+
+<section id="apps"><div class="w" style="text-align:center">
+  <div class="eyebrow">Integrations</div><h2 style="margin-top:14px">Plays well with your <span class="serif" style="font-weight:400">stack</span></h2>
+  <div class="appgrid">
+    <div class="card app"><i style="background:#ff8a65"></i></div><div class="card app"><i style="background:#7c8cff"></i></div><div class="card app"><i style="background:#4cc38a"></i></div>
+    <div class="card app"><i style="background:#ffc94d"></i></div><div class="card app"><i style="background:#b18cff"></i></div><div class="card app"><i style="background:#5ab2ff"></i></div>
+  </div>
+</div></section>
+
+<section id="quote"><div class="w">
+  <div class="card quote" data-layer="testimonial">
+    <blockquote>“We stopped arguing about calendars. Kitefin just plans the week, and the week <span class="serif" style="font-weight:400">actually happens.</span>”</blockquote>
+    <div class="who"><div class="avatar" style="background-image:url(img/photo6.svg)"></div><div><b style="font-weight:600">Maya Lindqvist</b><div class="muted" style="font-size:15px">Head of Product, Northline</div></div></div>
+  </div>
+  <div class="photo" data-layer="photo" style="position:absolute;left:1000px;top:110px;width:220px;height:280px;background-image:url(img/photo5.svg)"></div>
+</div></section>
+
+<section id="pricing"><div class="w">
+  <div style="text-align:center"><div class="eyebrow">Pricing</div><h2 style="margin-top:14px">Simple, <span class="serif" style="font-weight:400">honest</span> pricing</h2></div>
+  <div class="grid">
+    <div class="card price" data-layer="card"><h3>Solo</h3><b>$0</b><span class="muted">Free forever</span><ul><li>Auto-planning</li><li>2 calendars</li><li>Weekly review</li></ul></div>
+    <div class="card price" data-layer="card" style="background:#16161c;color:#fff;border-color:#16161c"><h3>Team</h3><b>$9</b><span style="color:#a0a0aa">per person / month</span><ul style="color:#c9c9d1"><li>Everything in Solo</li><li>Shared rhythms</li><li>Unlimited calendars</li></ul></div>
+    <div class="card price" data-layer="card"><h3>Company</h3><b>$18</b><span class="muted">per person / month</span><ul><li>SSO &amp; audit log</li><li>Admin controls</li><li>Priority support</li></ul></div>
+  </div>
+</div></section>
+
+<footer><div class="w">
+  <h2>Start your <span class="serif" style="font-weight:400">calmer</span> week.</h2>
+  <div class="cta"><span class="btn light">Start free</span><span class="btn" style="background:#2a2a33">Book a demo</span></div>
+  <div class="cols"><div class="brand" style="color:#fff"><img src="logo.svg">Kitefin</div><span>Product</span><span>Pricing</span><span>Changelog</span><span>Privacy</span><span>© 2026 Kitefin</span></div>
+</div></footer>
+</body></html>
