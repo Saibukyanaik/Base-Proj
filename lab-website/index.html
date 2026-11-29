@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LabSetu · Lab Tests & Reports in Narasaraopet</title>
+  <meta name="description" content="Book blood tests, sugar tests and health packages at our partner lab in Narasaraopet. Pick a slot, visit, and get your report within 2 hours.">
+  <meta name="theme-color" content="#0d3b3a">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===================== LOGIN GATE (phone + OTP) ===================== -->
+  <div id="gate" class="gate" hidden>
+    <div class="gate-bg" aria-hidden="true">
+      <span class="cell c1"></span><span class="cell c2"></span><span class="cell c3"></span>
+      <span class="cell c4"></span><span class="cell c5"></span><span class="cell c6"></span>
+      <svg class="gate-ecg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60h380l20-40 30 90 30-110 26 120 20-60h694"/></svg>
+    </div>
+
+    <div class="gate-card">
+      <div class="gate-brand"><span data-logo></span><span class="brand-name" data-brand></span></div>
+
+      <!-- step 1: phone -->
+      <form id="gate-phone" class="gate-step is-active" novalidate>
+        <h1 class="serif">Welcome. <em>Let’s get you tested.</em></h1>
+        <p class="muted">Log in with your mobile number. We’ll send a one-time password (OTP).</p>
+        <label class="field">
+          <span>Mobile number</span>
+          <div class="phone-input">
+            <span class="cc">🇮🇳 +91</span>
+            <input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210" required>
+          </div>
+          <small class="err" data-err="phone"></small>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Send OTP <span data-icon="arrow"></span></button>
+        <p class="tiny muted center">By continuing you agree to receive SMS updates about your tests.</p>
+      </form>
+
+      <!-- step 2: OTP -->
+      <form id="gate-otp" class="gate-step" novalidate>
+        <button type="button" class="link-btn" data-gate-back><span data-icon="back"></span> Change number</button>
+        <h1 class="serif">Enter the <em>6-digit OTP</em></h1>
+        <p class="muted">Sent to <b id="otp-to"></b></p>
+        <div class="otp-boxes" id="otp-boxes"></div>
+        <small class="err" data-err="otp"></small>
+        <button class="btn btn-primary btn-block" type="submit">Verify & continue</button>
+        <p class="center muted small">Didn’t get it? <button type="button" class="link-btn" id="resend" disabled>Resend in <span id="resend-t">30</span>s</button></p>
+      </form>
+
+      <!-- step 3: first-time name -->
+      <form id="gate-name" class="gate-step" novalidate>
+        <div class="verified-pill"><span data-icon="shield"></span> Number verified</div>
+        <h1 class="serif">Nice to meet you. <em>What’s your name?</em></h1>
+        <p class="muted">This name will appear on your bookings and lab reports.</p>
+        <label class="field"><span>Full name *</span><input id="g-name" autocomplete="name" placeholder="e.g. Ravi Kumar" required><small class="err" data-err="name"></small></label>
+        <label class="field"><span>Email (optional)</span><input id="g-email" type="email" autocomplete="email" placeholder="you@example.com"><small class="err" data-err="email"></small></label>
+        <button class="btn btn-primary btn-block" type="submit">Create my account <span data-icon="arrow"></span></button>
+      </form>
+
+      <div class="demo-note"><span data-icon="info"></span> Demo mode: the OTP appears on screen as a pretend SMS. Connect an SMS provider to send real OTPs (see README).</div>
+    </div>
+  </div>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/home" aria-label="Home"><span data-logo></span><span class="brand-name" data-brand></span></a>
+    <nav class="nav" id="nav">
+      <a href="#/home" data-nav="home">Home</a>
+      <a href="#/services" data-nav="services">Services</a>
+      <a href="#/tests" data-nav="tests">Tests & Prices</a>
+      <a href="#/reports" data-nav="reports">My Reports</a>
+      <a href="#/gallery" data-nav="gallery">Gallery</a>
+      <a href="#/contact" data-nav="contact">Contact</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" data-action="open-cart" aria-label="Cart"><span data-icon="cart"></span><b class="badge" id="cart-count" hidden>0</b></button>
+      <a class="icon-btn" href="#/notifications" aria-label="Notifications"><span data-icon="bell"></span><b class="badge" id="note-count" hidden>0</b></a>
+      <div class="account">
+        <button class="avatar-btn" id="avatar-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" id="avatar">?</span>
+          <span class="avatar-name" id="avatar-name"></span>
+        </button>
+        <div class="menu" id="account-menu" hidden>
+          <div class="menu-head"><span class="avatar lg" id="menu-avatar"></span><div><b id="menu-name"></b><small id="menu-phone"></small></div></div>
+          <a href="#/profile"><span data-icon="user"></span> My profile</a>
+          <a href="#/bookings"><span data-icon="calendar"></span> My bookings</a>
+          <a href="#/reports"><span data-icon="file"></span> My reports</a>
+          <a href="#/notifications"><span data-icon="bell"></span> Notifications</a>
+          <button data-action="logout"><span data-icon="logout"></span> Log out</button>
+        </div>
+      </div>
+      <button class="icon-btn burger" id="burger" aria-label="Menu"><span data-icon="menu"></span></button>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <a class="brand light" href="#/home"><span data-logo></span><span class="brand-name" data-brand></span></a>
+        <p class="muted-l" data-tagline></p>
+        <p class="muted-l small">We are a booking & reporting service. Samples are collected and tested by our partner lab: <b data-partner></b>.</p>
+      </div>
+      <div><h4>Explore</h4><a href="#/services">Services</a><a href="#/tests">Tests & prices</a><a href="#/bookings">My bookings</a><a href="#/reports">My reports</a></div>
+      <div><h4>Visit us</h4><p class="muted-l small" data-address></p><p class="muted-l small" data-hours></p></div>
+      <div><h4>Contact</h4><a data-tel></a><a data-mail></a><a href="lab.html" class="small">Lab partner login →</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> <span data-brand></span>, Narasaraopet</span>
+      <span class="small">Results are for your doctor to interpret. This site doesn’t give medical advice.</span>
+    </div>
+  </footer>
+
+  <!-- ===================== CART DRAWER ===================== -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="cart" aria-label="Your selected tests" hidden>
+    <div class="drawer-head"><h3>Your tests</h3><button class="icon-btn" data-action="close-cart" aria-label="Close"><span data-icon="x"></span></button></div>
+    <div class="drawer-body" id="cart-body"></div>
+    <div class="drawer-foot" id="cart-foot"></div>
+  </aside>
+
+  <!-- ===================== MODAL ===================== -->
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+
+  <!-- ===================== CHATBOT ===================== -->
+  <button class="chat-fab" id="chat-fab" aria-label="Chat with us">
+    <span class="fab-ic" data-icon="chat"></span><span class="fab-x" data-icon="x"></span>
+    <span class="fab-ping"></span>
+  </button>
+  <section class="chat" id="chat" hidden aria-label="Help chat">
+    <div class="chat-head">
+      <div class="bot-face"><span></span><span></span></div>
+      <div><b>Setu Assistant</b><small><i class="online"></i> Usually replies instantly</small></div>
+      <button class="icon-btn sm" id="chat-close" aria-label="Close chat"><span data-icon="x"></span></button>
+    </div>
+    <div class="chat-body" id="chat-body"></div>
+    <div class="chat-chips" id="chat-chips"></div>
+    <form class="chat-input" id="chat-form">
+      <input id="chat-text" autocomplete="off" placeholder="Ask about tests, prices, reports…">
+      <button class="send" aria-label="Send"><span data-icon="send"></span></button>
+    </form>
+  </section>
+
+  <div class="sms-stack" id="sms-stack" aria-live="polite"></div>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/chatbot.js"></script>
+</body>
+</html>

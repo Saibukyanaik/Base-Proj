@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab Desk · LabSetu Partner</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d3b3a">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="gate" class="gate">
+    <div class="gate-bg" aria-hidden="true"><span class="cell c1"></span><span class="cell c3"></span><span class="cell c5"></span></div>
+    <form class="gate-card" id="pin-form">
+      <div class="gate-brand"><span data-logo></span><span class="brand-name" data-brand></span></div>
+      <div class="gate-step is-active">
+        <h1 class="serif">Lab partner <em>desk</em></h1>
+        <p class="muted">See today’s patients, verify visit codes, mark samples collected and send reports.</p>
+        <label class="field"><span>Desk PIN</span><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required><small class="err" id="pin-err"></small></label>
+        <button class="btn btn-primary btn-block">Open desk</button>
+        <a class="link-btn" href="index.html">← Back to patient site</a>
+      </div>
+      <div class="demo-note"><span data-icon="info"></span> Demo PIN is set in js/data.js (labDeskPin). In production, lab staff log in through your server.</div>
+    </form>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="lab.html"><span data-logo></span><span class="brand-name"><span data-brand></span> · Lab Desk</span></a>
+    <div class="top-actions" style="margin-left:auto">
+      <button class="btn btn-ghost btn-sm" id="sound-btn">🔔 Sound on</button>
+      <button class="btn btn-dark btn-sm" id="lock-btn">Lock</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="desk" hidden>
+    <section class="page-head" style="padding-bottom:20px">
+      <span class="eyebrow" id="desk-date"></span>
+      <h1>Who’s coming <em>today</em></h1>
+      <p>New bookings appear here instantly (with a sound). Verify the patient’s 4-digit visit code before collecting the sample.</p>
+    </section>
+    <div class="desk-stats" id="stats"></div>
+    <div class="toolbar">
+      <div class="tabs" id="range" style="margin:0">
+        <button data-range="today" class="on">Today</button><button data-range="upcoming">Upcoming</button><button data-range="all">All</button>
+      </div>
+      <label class="search">🔎<input id="desk-q" placeholder="Search name, phone or booking ID"></label>
+    </div>
+    <div class="table-wrap"><table class="desk-table">
+      <thead><tr><th>Time</th><th>Patient</th><th>Tests</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div id="empty" class="empty" hidden><div class="e-ic">🗓️</div><h3>No visits here</h3><p>Bookings made on the patient site show up instantly.</p></div>
+  </main>
+
+  <div class="modal" id="modal" hidden><div class="modal-card" id="modal-card"></div></div>
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/lab.js"></script>
+</body>
+</html>
