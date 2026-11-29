@@ -104,10 +104,26 @@
       if (ins.every((x) => x.value)) $("#gate-otp").requestSubmit();
     }
   }
-  function sendOtp() {
-    const code = DB.createOtp(gatePhone);
-    sms(`<b>${code}</b> is your ${esc(C.brand)} login OTP. Valid for ${C.otpValidMinutes} minutes. Do not share it with anyone.`, 14000);
-    let t = 30;
+  /* OTP mode: "sms" = real SMS through the server (SMS Gateway for Android),
+     "server-demo" = server without SMS credentials, "demo" = no server (file / preview). */
+  let otpMode = "demo", verifying = false, webOtpAbort = null;
+  const modeReady = (async () => {
+    if (location.protocol === "file:") return;
+    try {
+      const r = await fetch("api/config", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+      const j = r.ok ? await r.json() : {};
+      if (j.otp === "sms" || j.otp === "server-demo") otpMode = j.otp;
+    } catch {}
+    const note = $(".demo-note");
+    if (otpMode === "sms") note.hidden = true;
+    if (otpMode === "server-demo") note.lastChild.textContent = " Server test mode: the OTP is shown on screen. Add your SMS Gateway login in server/.env to send real SMS.";
+  })();
+  async function postJSON(url, data) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout(20000) });
+    let j = {}; try { j = await r.json(); } catch {}
+    return { ...j, ok: r.ok && j.ok !== false };
+  }
+  function startResendTimer(t) {
     const btn = $("#resend");
     btn.disabled = true; btn.innerHTML = `Resend in <span id="resend-t">${t}</span>s`;
     clearInterval(resendTimer);
@@ -117,29 +133,84 @@
       else { const el = $("#resend-t"); if (el) el.textContent = t; }
     }, 1000);
   }
+  /* Android Chrome reads the OTP straight from the SMS when it ends with "@your-domain #123456" (WEB_OTP_DOMAIN on the server). */
+  function listenWebOtp() {
+    if (!("OTPCredential" in window)) return;
+    webOtpAbort?.abort(); webOtpAbort = new AbortController();
+    navigator.credentials.get({ otp: { transport: ["sms"] }, signal: webOtpAbort.signal }).then((c) => {
+      if (!c?.code) return;
+      $$("#otp-boxes input").forEach((x, i) => { x.value = c.code[i] || ""; x.classList.toggle("filled", !!x.value); });
+      $("#gate-otp").requestSubmit();
+    }).catch(() => {});
+  }
+  /* returns true when the OTP went out; errors are shown under the field named by errKey */
+  async function sendOtp(errKey) {
+    await modeReady;
+    if (otpMode === "demo") {
+      const code = DB.createOtp(gatePhone);
+      sms(`<b>${code}</b> is your ${esc(C.brand)} login OTP. Valid for ${C.otpValidMinutes} minutes. Do not share it with anyone.`, 14000);
+      startResendTimer(30);
+      return true;
+    }
+    try {
+      const r = await postJSON("api/otp/send", { phone: gatePhone });
+      if (!r.ok) { setErr(errKey, r.error || "We couldn't send the OTP. Please try again."); return false; }
+      if (r.demoCode) sms(`<b>${esc(r.demoCode)}</b> is your ${esc(C.brand)} login OTP (server test mode – no SMS sent).`, 14000);
+      else toast(`OTP sent by SMS to ${fmtPhone(gatePhone)}`, "send");
+      startResendTimer(r.resendSeconds || 30);
+      listenWebOtp();
+      return true;
+    } catch {
+      setErr(errKey, "Couldn't reach the server. Check your internet and try again.");
+      return false;
+    }
+  }
   function initGate() {
     $("#phone").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10); setErr("phone"); });
-    $("#gate-phone").addEventListener("submit", (e) => {
+    $("#gate-phone").addEventListener("submit", async (e) => {
       e.preventDefault();
       const p = $("#phone").value.trim();
       if (!/^[6-9]\d{9}$/.test(p)) return setErr("phone", "Enter a valid 10-digit Indian mobile number.");
+      const btn = $("#gate-phone button[type=submit]");
+      if (btn.disabled) return;
       gatePhone = p;
+      btn.disabled = true; const label = btn.innerHTML; btn.textContent = "Sending OTP…";
+      const sent = await sendOtp("phone");
+      btn.disabled = false; btn.innerHTML = label;
+      if (!sent) return;
       $("#otp-to").textContent = fmtPhone(p);
-      buildOtpBoxes(); gateStep("otp"); sendOtp();
+      buildOtpBoxes(); gateStep("otp");
       setTimeout(() => $("#otp-boxes input").focus(), 200);
     });
-    $("#resend").addEventListener("click", () => { buildOtpBoxes(); sendOtp(); toast("New OTP sent"); });
-    $("[data-gate-back]").addEventListener("click", () => { clearInterval(resendTimer); gateStep("phone"); });
-    $("#gate-otp").addEventListener("submit", (e) => {
+    $("#resend").addEventListener("click", async () => {
+      setErr("otp");
+      $("#resend").disabled = true;
+      if (await sendOtp("otp")) { buildOtpBoxes(); if (otpMode === "demo") toast("New OTP sent"); $("#otp-boxes input").focus(); }
+      else $("#resend").disabled = false;
+    });
+    $("[data-gate-back]").addEventListener("click", () => { clearInterval(resendTimer); webOtpAbort?.abort(); gateStep("phone"); });
+    $("#gate-otp").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (verifying) return;
       const code = $$("#otp-boxes input").map((x) => x.value).join("");
       if (code.length < C.otpLength) return setErr("otp", "Enter all " + C.otpLength + " digits.");
-      const r = DB.verifyOtp(gatePhone, code);
-      if (r !== "ok") {
-        const box = $("#otp-boxes"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
-        return setErr("otp", { wrong: "That OTP is not correct. Try again.", expired: "This OTP has expired. Tap Resend.", locked: "Too many attempts. Tap Resend for a new OTP.", none: "Please request an OTP first." }[r]);
+      let r;
+      if (otpMode === "demo") {
+        const v = DB.verifyOtp(gatePhone, code);
+        r = { ok: v === "ok", error: { wrong: "That OTP is not correct. Try again.", expired: "This OTP has expired. Tap Resend.", locked: "Too many attempts. Tap Resend for a new OTP.", none: "Please request an OTP first." }[v] };
+      } else {
+        verifying = true;
+        const btn = $("#gate-otp button[type=submit]"); btn.disabled = true; btn.textContent = "Checking…";
+        try { r = await postJSON("api/otp/verify", { phone: gatePhone, code }); }
+        catch { r = { ok: false, error: "Couldn't reach the server. Check your internet and try again." }; }
+        verifying = false; btn.disabled = false; btn.textContent = "Verify & continue";
       }
-      clearInterval(resendTimer);
+      if (!r.ok) {
+        const box = $("#otp-boxes"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+        return setErr("otp", r.error || "That OTP is not correct. Try again.");
+      }
+      if (r.token) DB.setToken(r.token);
+      clearInterval(resendTimer); webOtpAbort?.abort();
       const existing = DB.getUser(gatePhone);
       if (existing && existing.name) return login(gatePhone, false);
       gateStep("name"); setTimeout(() => $("#g-name").focus(), 200);
@@ -167,7 +238,7 @@
     toast(isNew ? `Welcome, ${state.user.name.split(" ")[0]}! Account created.` : `Welcome back, ${state.user.name.split(" ")[0]}!`, "spark");
   }
   function logout() {
-    DB.clearSession(); state.user = null;
+    DB.clearSession(); DB.setToken(null); state.user = null;
     $("#account-menu").hidden = true;
     location.hash = "#home";
     $("#phone").value = "";

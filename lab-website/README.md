@@ -34,11 +34,43 @@ A website for a third-party lab-booking service. Patients log in with their phon
 * **Lab photos:** put `lab-1.jpg` … `lab-6.jpg` in `images/gallery/` (see the README there). Empty spaces show a placeholder until you add them.
 * **Colours / fonts:** CSS variables at the top of `css/style.css`.
 
+## Real OTP by SMS (SMS Gateway for Android)
+
+The login OTP can be sent as a real SMS from **your own Android phone and SIM** using the free, open-source [SMS Gateway for Android](https://github.com/capcom6/android-sms-gateway) app. The small server in `server/` creates the OTP, asks the phone to send it, and checks the code. The phone's password never reaches the browser.
+
+**1. Set up the phone**
+1. Install *SMS Gateway for Android* on a spare Android phone with an active SIM (from [its releases page](https://github.com/capcom6/android-sms-gateway/releases) or the Play Store) and allow the SMS permission.
+2. Choose one mode:
+   * **Cloud server** (easiest, works from anywhere): turn on *Cloud Server* and tap *Start Service*. Note the **username and password** shown.
+   * **Local server** (phone and computer on the same Wi-Fi): turn on *Local Server* and tap *Start Service*. Note the phone's **local IP**, username and password.
+3. Keep the phone charged, online and with the app running. Turn off battery optimisation for the app.
+
+**2. Configure the server**
+```bash
+cd lab-website/server
+cp .env.example .env
+```
+Edit `.env`:
+* `SMSGATE_USERNAME` / `SMSGATE_PASSWORD`: from the app.
+* `SMSGATE_URL`: keep `https://api.sms-gate.app/3rdparty/v1` for cloud mode, or use `http://<phone-ip>:8080` for local mode.
+* `OTP_SECRET`: a long random string (the file shows a command to make one).
+* `WEB_OTP_DOMAIN` (optional): your site's domain, so Android Chrome can auto-fill the OTP.
+
+**3. Start it** (Node.js 18 or newer, no `npm install` needed)
+```bash
+node lab-website/server/server.js
+```
+Open `http://localhost:8080`. The login now sends a real SMS, and the yellow demo note disappears. To test without sending SMS, set `OTP_DEMO=1`, which shows the code on screen.
+
+**Built-in protection:** OTPs expire after 5 minutes and can be used only once. There's a 30-second resend wait, a limit of 5 OTPs per number per hour (and per IP address), and a lock after 5 wrong tries. Codes are stored only as hashes and are never written to the log.
+
+Opened without the server (double-clicking `index.html`, or the preview link), the site falls back to the on-screen demo OTP.
+
 ## Before going live (important)
 
 This version saves everything **in the browser** (localStorage), so it works with no server and is good for demos and design review. Real patients need a small backend:
 
-1. **SMS OTP:** send OTPs from a server through an SMS provider (e.g. MSG91, Twilio, Firebase Phone Auth) with a DLT-registered sender ID. Remove the on-screen “demo SMS”. Never generate OTPs in the browser.
+1. **SMS OTP:** done. Use the `server/` setup above with SMS Gateway for Android. For high volumes, a bulk SMS provider with a DLT-registered sender ID is more reliable than one phone.
 2. **Payments:** use a payment gateway (e.g. Razorpay, PhonePe, Cashfree) and confirm payments on the server.
 3. **Database + login sessions:** store users, bookings and reports on the server so the lab sees bookings from every phone, not just the same browser.
 4. **Report files:** store them in private cloud storage with time-limited download links.

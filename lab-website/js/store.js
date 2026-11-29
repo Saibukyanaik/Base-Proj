@@ -35,6 +35,9 @@
     session: () => read("session", null),
     setSession(phone) { write("session", phone); },
     clearSession() { try { localStorage.removeItem(P + "session"); } catch {} },
+    /* login token from the server (when OTP is sent by real SMS) – send it with future API calls */
+    token: () => read("token", null),
+    setToken(t) { if (t) write("token", t); else try { localStorage.removeItem(P + "token"); } catch {} },
 
     /* ---------- OTP (demo: generated in the browser; production: sent by SMS from the server) ---------- */
     createOtp(phone) {
