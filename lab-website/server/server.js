@@ -73,7 +73,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "Method not allowed" });
   serveStatic(req, res, url);
 });
-server.listen(PORT, HOST, () => {
+server.listen(PORT, HOST, async () => {
+  await api.loadConfig();
   const C = api.CFG;
   console.log(`${C.brand} running on http://localhost:${PORT}`);
   console.log(api.smsReady ? `OTP: real SMS via ${C.gatewayUrl}` : C.demo ? "OTP: DEMO mode (code returned to browser, no SMS sent)" : "OTP: SMS not configured – set SMSGATE_USERNAME and SMSGATE_PASSWORD (see server/.env.example)");

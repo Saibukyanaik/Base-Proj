@@ -45,11 +45,28 @@ function memoryStore() {
   };
 }
 
-function createApi({ env = process.env, store = memoryStore(), log = console } = {}) {
-  const CFG = readConfig(env);
-  const ephemeralSecret = !CFG.secret;
-  if (ephemeralSecret) CFG.secret = crypto.randomBytes(32).toString("hex");
-  const smsReady = !!(CFG.gatewayUser && CFG.gatewayPass);
+/* settings that can be saved from the setup page (admin.html); a non-empty env var always wins */
+const SETTING_ENV = { gatewayUser: "SMSGATE_USERNAME", gatewayPass: "SMSGATE_PASSWORD", gatewayUrl: "SMSGATE_URL", simNumber: "SMSGATE_SIM", labPin: "LAB_PIN", partnerLab: "PARTNER_LAB", siteUrl: "SITE_URL", secret: "OTP_SECRET" };
+
+function createApi({ env = process.env, store = memoryStore(), log = console, adminKeyHash = env.ADMIN_KEY_HASH || "", allowEphemeralSecret = true } = {}) {
+  const base = readConfig(env);
+  const ephemeralSecret = !base.secret && allowEphemeralSecret;
+  if (ephemeralSecret) base.secret = crypto.randomBytes(32).toString("hex");
+  let CFG = base, smsReady = false, cached = null, cachedAt = 0;
+  async function loadConfig(force) {
+    if (force || !cached || Date.now() - cachedAt > 30000) {
+      const saved = (await store.get("settings")) || {};
+      const merged = { ...base };
+      for (const [k, envName] of Object.entries(SETTING_ENV))
+        if (!(env[envName] || "").trim() && saved[k] !== undefined && saved[k] !== "") merged[k] = saved[k];
+      merged.gatewayUrl = String(merged.gatewayUrl).replace(/\/+$/, "");
+      cached = merged; cachedAt = Date.now();
+    }
+    CFG = cached;
+    smsReady = !!(CFG.gatewayUser && CFG.gatewayPass && CFG.secret);
+    return CFG;
+  }
+  const keyHash = (k) => crypto.createHash("sha256").update(String(k || "")).digest("hex");
 
   const safeEq = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
   const hashOtp = (phone, code) => crypto.createHmac("sha256", CFG.secret).update(phone + ":" + code).digest("hex");
@@ -128,16 +145,113 @@ function createApi({ env = process.env, store = memoryStore(), log = console } =
 
   const out = (status, body) => ({ status, body });
 
+  /* ---------- setup page (admin.html): save the SMS Gateway login without touching hosting settings ---------- */
+  async function gatewayCheck(url, user, pass) {
+    try {
+      const r = await fetch(url + "/devices", { headers: { Authorization: "Basic " + Buffer.from(user + ":" + pass).toString("base64") }, signal: AbortSignal.timeout(15000) });
+      if (r.status === 401 || r.status === 403) return { ok: false, error: "The SMS Gateway username or password is wrong. Copy them again from the app (Cloud Server section)." };
+      if (r.status === 404) return { ok: true, devices: null }; // local-server mode has no device list
+      if (!r.ok) return { ok: false, error: `The SMS Gateway answered ${r.status}. Try again in a minute.` };
+      const list = await r.json().catch(() => []);
+      return { ok: true, devices: (Array.isArray(list) ? list : []).map((d) => ({ name: d.name || "Phone", lastSeen: d.lastSeen || null })) };
+    } catch (e) {
+      return { ok: false, error: "Couldn't reach the SMS Gateway at " + url + "." };
+    }
+  }
+  async function status() {
+    const c = await loadConfig(true);
+    const gw = c.gatewayUser && c.gatewayPass ? await gatewayCheck(c.gatewayUrl, c.gatewayUser, c.gatewayPass) : null;
+    return {
+      ok: true, smsReady, gatewayUrl: c.gatewayUrl, gatewayUser: c.gatewayUser || "", hasPassword: !!c.gatewayPass,
+      labPinSet: !!c.labPin, partnerLab: c.partnerLab === "the lab" ? "" : c.partnerLab, siteUrl: c.siteUrl, simNumber: c.simNumber || "",
+      gateway: gw ? (gw.ok ? { ok: true, devices: gw.devices } : { ok: false, error: gw.error }) : null,
+      lockedByHosting: Object.entries(SETTING_ENV).filter(([k, e]) => k !== "secret" && (env[e] || "").trim()).map(([k]) => k),
+    };
+  }
+  async function admin(path, ip, body) {
+    if (!adminKeyHash) return out(503, { error: "The setup page is turned off on this server." });
+    if (!(await allowed("adm:" + ip, 5, 15 * 60e3))) return out(429, { error: "Too many wrong setup keys. Try again in 15 minutes." });
+    const given = String(body.key || "").trim().toUpperCase();
+    if (!safeEq(keyHash(given), adminKeyHash)) { await noteSend("adm:" + ip, 15 * 60e3); return out(401, { error: "Wrong setup key." }); }
+
+    if (path === "/api/admin/status") return out(200, await status());
+
+    if (path === "/api/admin/setup") {
+      const saved = (await store.get("settings")) || {};
+      const next = { ...saved };
+      const str = (v) => String(v ?? "").trim();
+      if (body.gatewayUrl !== undefined) {
+        const u = str(body.gatewayUrl).replace(/\/+$/, "") || "https://api.sms-gate.app/3rdparty/v1";
+        if (!/^https?:\/\/[^\s]+$/.test(u)) return out(400, { error: "The gateway address must start with https://" });
+        next.gatewayUrl = u;
+      }
+      if (str(body.gatewayUser)) next.gatewayUser = str(body.gatewayUser);
+      if (str(body.gatewayPass)) next.gatewayPass = str(body.gatewayPass);
+      if (body.simNumber !== undefined) next.simNumber = ["1", "2"].includes(str(body.simNumber)) ? +str(body.simNumber) : "";
+      if (str(body.labPin)) {
+        if (!/^\d{6,10}$/.test(str(body.labPin))) return out(400, { error: "The lab desk PIN must be 6 to 10 digits." });
+        next.labPin = str(body.labPin);
+      }
+      if (body.partnerLab !== undefined) next.partnerLab = str(body.partnerLab).replace(/[^\x20-\x7e]/g, "").slice(0, 60);
+      if (body.siteUrl !== undefined) {
+        const su = str(body.siteUrl).replace(/\/+$/, "");
+        if (su && !/^https?:\/\/[^\s]+$/.test(su)) return out(400, { error: "The website address must start with https:// (or http:// on your own computer)." });
+        next.siteUrl = su;
+      }
+      if (!next.secret) next.secret = crypto.randomBytes(32).toString("hex");
+      const url = (env.SMSGATE_URL || next.gatewayUrl || base.gatewayUrl).replace(/\/+$/, "");
+      const user = env.SMSGATE_USERNAME || next.gatewayUser, pass = env.SMSGATE_PASSWORD || next.gatewayPass;
+      if (user && pass) {
+        const gw = await gatewayCheck(url, user, pass);
+        if (!gw.ok) return out(400, { error: gw.error });
+      }
+      await store.set("settings", next);
+      log.log("[setup] settings saved");
+      return out(200, await status());
+    }
+
+    if (path === "/api/admin/test-sms") {
+      await loadConfig(true);
+      if (!smsReady) return out(400, { error: "Save the SMS Gateway username and password first." });
+      const to = cleanPhone(body.phone);
+      if (!validPhone(to)) return out(400, { error: "Enter a valid 10-digit Indian mobile number." });
+      if (!(await allowed("t:" + to, 5, 3600e3))) return out(429, { error: "Too many test SMS to this number. Try later." });
+      try {
+        const r = await sendSms(to, `${CFG.brand} test SMS: your SMS gateway is working. Patients will now get their OTP on their phone.`, 600);
+        await noteSend("t:" + to, 3600e3);
+        return out(200, { ok: true, id: r.id || null });
+      } catch (e) {
+        log.error("[setup] test SMS failed:", e.message);
+        return out(502, { error: "The SMS Gateway refused the message: " + e.message.replace(/^SMS gateway answered /, "") });
+      }
+    }
+
+    if (path === "/api/admin/sms-state") {
+      await loadConfig(true);
+      if (!smsReady || !/^[\w-]{1,80}$/.test(String(body.id || ""))) return out(400, { error: "Bad request" });
+      try {
+        const r = await fetch(CFG.gatewayUrl + "/messages/" + encodeURIComponent(body.id), { headers: { Authorization: "Basic " + Buffer.from(CFG.gatewayUser + ":" + CFG.gatewayPass).toString("base64") }, signal: AbortSignal.timeout(15000) });
+        const m = await r.json().catch(() => ({}));
+        const rec = (m.recipients || [])[0] || {};
+        return out(200, { ok: true, state: rec.state || m.state || "Pending", error: rec.error || null });
+      } catch { return out(502, { error: "Couldn't reach the SMS Gateway." }); }
+    }
+    return out(404, { error: "Not found" });
+  }
+
   /* handle one API request: { method, path, auth, ip, body } → { status, body } */
   async function handle({ method, path, auth, ip = "", body }) {
+    await loadConfig();
     if (path === "/api/config" && method === "GET")
       return out(200, { otp: smsReady ? "sms" : CFG.demo ? "server-demo" : "off", otpLength: CFG.otpLength, resendSeconds: CFG.resendSec, labLogin: !!CFG.labPin });
     if (method !== "POST") return out(405, { error: "Method not allowed" });
     if (!body || typeof body !== "object") return out(400, { error: "Bad request" });
 
+    if (path.startsWith("/api/admin/")) return admin(path, ip, body);
+
     /* lab desk login: the PIN is checked here, not in the browser */
     if (path === "/api/lab/login") {
-      if (!CFG.labPin) return out(503, { error: "Lab login is not set up. Add LAB_PIN to the server settings." });
+      if (!CFG.labPin || !CFG.secret) return out(503, { error: "Lab login is not set up. Add LAB_PIN to the server settings." });
       if (!(await allowed("lab:" + ip, 5, 15 * 60e3))) return out(429, { error: "Too many wrong PINs. Try again in 15 minutes." });
       const a = crypto.createHash("sha256").update(String(body.pin || "")).digest("hex");
       const b = crypto.createHash("sha256").update(CFG.labPin).digest("hex");
@@ -147,6 +261,7 @@ function createApi({ env = process.env, store = memoryStore(), log = console } =
 
     /* booking & report SMS: fixed templates only; patients can text only their own number */
     if (path === "/api/notify") {
+      if (!CFG.secret) return out(503, { error: "SMS is not set up on the server yet." });
       const who = readToken(auth);
       if (!who) return out(401, { error: "Please log in again to get SMS updates." });
       const t = TEMPLATES[body.kind];
@@ -171,6 +286,8 @@ function createApi({ env = process.env, store = memoryStore(), log = console } =
 
     const phone = cleanPhone(body.phone);
     if (!validPhone(phone)) return out(400, { error: "Enter a valid 10-digit Indian mobile number." });
+
+    if (!CFG.secret) return out(503, { error: "SMS is not set up on the server yet." });
 
     if (path === "/api/otp/send") {
       if (!smsReady && !CFG.demo) return out(503, { error: "SMS is not set up on the server yet." });
@@ -209,7 +326,7 @@ function createApi({ env = process.env, store = memoryStore(), log = console } =
     return out(404, { error: "Not found" });
   }
 
-  return { CFG, smsReady, ephemeralSecret, handle };
+  return { get CFG() { return CFG; }, get smsReady() { return smsReady; }, ephemeralSecret, handle, loadConfig };
 }
 
 module.exports = { createApi, memoryStore, readConfig };

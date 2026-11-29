@@ -71,13 +71,22 @@ Open `http://localhost:8080`. The login now sends a real SMS, and the yellow dem
 
 Opened without the server (double-clicking `index.html`, or the preview link), the site falls back to the on-screen demo OTP.
 
+### Easiest: the setup page (`/admin.html`)
+
+Open `https://<your-site>/admin.html` and enter your **setup key**. Then type the SMS Gateway username and password, a lab desk PIN and your lab's name, and tap **Save & check login**:
+* The server checks the login with SMS Gateway, then stores it privately. It's never shown again.
+* The page shows whether your phone is online.
+* **Send test SMS** confirms a real message reaches your phone.
+
+No hosting settings or `.env` file are needed. Only the key's SHA-256 fingerprint is in the code (`ADMIN_KEY_HASH` in `netlify/functions/api.mjs`). To use the page on your own computer, set `ADMIN_KEY_HASH` in `server/.env`. Values set as hosting environment variables always override the page.
+
 ### Online on Netlify (no computer needed)
 
 The same API also runs as a Netlify Function (`netlify/functions/api.mjs`), with its state kept in Netlify Blobs.
 1. Create a Netlify project from this repo with **Base directory** `lab-website`. The build command and the publish folder come from `netlify.toml`.
 2. In **Project configuration → Environment variables**, add these (scope: Functions):
    * `SMSGATE_USERNAME`, `SMSGATE_PASSWORD`
-   * `OTP_SECRET`: required, a long random string
+   * `OTP_SECRET`: a long random string (optional when you use the setup page, which creates one)
    * `LAB_PIN`, `PARTNER_LAB`, and `SITE_URL` (your Netlify address)
 3. Deploy, and make sure the site is public (not behind Netlify team login), so that patients can open it.
 

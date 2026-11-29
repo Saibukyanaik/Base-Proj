@@ -24,8 +24,6 @@ export function makeHandler(api) {
   return async (req, context) => {
     const url = new URL(req.url);
     const headers = { "Cache-Control": "no-store" };
-    if (!(process.env.OTP_SECRET || "").trim() && url.pathname !== "/api/config")
-      return Response.json({ error: "Server setup incomplete: add OTP_SECRET in Netlify environment variables." }, { status: 503, headers });
     let body = null;
     if (req.method === "POST") {
       const text = await req.text();
@@ -42,10 +40,19 @@ export function makeHandler(api) {
   };
 }
 
+// Fingerprint (SHA-256) of the setup key for admin.html. The key itself is not stored anywhere in the code.
+// To change the key, set ADMIN_KEY_HASH in Netlify environment variables (or replace this value).
+const ADMIN_KEY_HASH = "ad0cef09a9b0b45470be9eeb3851630c3569ae9c846ed45742e03788c6db497a";
+
 let handler;
 export default (req, context) => {
   // created on first request so the Blobs store and env vars are available
-  handler ??= makeHandler(core.createApi({ env: process.env, store: blobStore(getStore({ name: "labsetu-state", consistency: "strong" })) }));
+  handler ??= makeHandler(core.createApi({
+    env: process.env,
+    store: blobStore(getStore({ name: "labsetu-state", consistency: "strong" })),
+    adminKeyHash: process.env.ADMIN_KEY_HASH || ADMIN_KEY_HASH,
+    allowEphemeralSecret: false, // several function copies run at once: the secret must be saved, not random per copy
+  }));
   return handler(req, context);
 };
 

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMS Setup · LabSetu</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d3b3a">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .setup { width: min(640px, 100% - 32px); margin: 0 auto; padding: 40px 0 80px; display: grid; gap: 18px; }
+    .setup h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 6vw, 3.2rem); }
+    .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; display: grid; gap: 14px; }
+    .card h2 { font-size: 1.1rem; display: flex; gap: 10px; align-items: center; }
+    .card h2 .n { width: 28px; height: 28px; border-radius: 50%; background: var(--deep); color: #fff; display: grid; place-items: center; font-size: .85rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+    .state { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: .92rem; font-weight: 600; }
+    .state.ok { background: var(--mint-soft); color: #0d5d56; }
+    .state.bad { background: var(--coral-soft); color: #9b2c1c; }
+    .state.wait { background: var(--amber-soft); color: #7a5000; }
+    ol.howto { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: .92rem; display: grid; gap: 4px; }
+    details summary { cursor: pointer; font-weight: 700; color: var(--teal); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span data-logo></span><span class="brand-name">LabSetu · SMS setup</span></a>
+  </header>
+
+  <main class="setup">
+    <div>
+      <span class="eyebrow">For the site owner</span>
+      <h1>Send OTPs to <em>real phones</em></h1>
+      <p class="muted">Connect your Android phone running <b>SMS Gateway</b>. Your login is saved on the server only. It is never shown again or sent to anyone's browser.</p>
+    </div>
+
+    <form class="card" id="unlock">
+      <h2><span class="n">1</span> Enter your setup key</h2>
+      <label class="field"><span>Setup key</span><input id="key" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="letter-spacing:.08em;font-weight:700" required></label>
+      <small class="err" id="key-err"></small>
+      <button class="btn btn-dark">Open setup</button>
+    </form>
+
+    <div id="after" hidden>
+      <div class="card" id="status-card"></div>
+      <br>
+      <form class="card" id="setup-form">
+        <h2><span class="n">2</span> SMS Gateway login</h2>
+        <ol class="howto">
+          <li>On the Android phone, install <b>SMS Gateway</b> from <a class="link-btn" href="https://github.com/capcom6/android-sms-gateway/releases" target="_blank" rel="noopener">github.com/capcom6/android-sms-gateway/releases</a> (the .apk file).</li>
+          <li>Open it, allow SMS, turn on <b>Cloud Server</b>, tap <b>Start Service</b> → <b>Sign Up</b>.</li>
+          <li>Copy the <b>Username</b> and <b>Password</b> shown under Cloud Server into the boxes below.</li>
+          <li>Phone Settings → Apps → SMS Gateway → Battery → <b>Unrestricted</b>.</li>
+        </ol>
+        <div class="grid2">
+          <label class="field"><span>Username</span><input id="gwUser" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <label class="field"><span>Password</span><input id="gwPass" type="password" autocomplete="new-password" spellcheck="false"></label>
+        </div>
+        <h2 style="margin-top:8px"><span class="n">3</span> Lab details</h2>
+        <div class="grid2">
+          <label class="field"><span>Lab desk PIN (6–10 digits)</span><input id="labPin" inputmode="numeric" maxlength="10" autocomplete="off"></label>
+          <label class="field"><span>Which SIM sends SMS</span><select id="sim"><option value="">Phone's default</option><option value="1">SIM 1</option><option value="2">SIM 2</option></select></label>
+          <label class="field"><span>Lab name (shown in SMS)</span><input id="partnerLab" maxlength="60" placeholder="Partner Diagnostic Lab, Narasaraopet"></label>
+          <label class="field"><span>Website address</span><input id="siteUrl" placeholder="https://..."></label>
+        </div>
+        <details>
+          <summary>Advanced: gateway address</summary>
+          <label class="field" style="margin-top:10px"><span>Leave as is for Cloud Server mode</span><input id="gwUrl" placeholder="https://api.sms-gate.app/3rdparty/v1"></label>
+        </details>
+        <small class="err" id="save-err"></small>
+        <button class="btn btn-primary" id="save-btn">Save & check login</button>
+      </form>
+      <br>
+      <form class="card" id="test-form">
+        <h2><span class="n">4</span> Send a test SMS</h2>
+        <div class="phone-input"><span class="cc">🇮🇳 +91</span><input id="testPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Your mobile number"></div>
+        <div id="test-state"></div>
+        <button class="btn btn-dark" id="test-btn">Send test SMS</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/icons.js"></script>
+  <script>
+  (function () {
+    const $ = (s) => document.querySelector(s);
+    document.querySelectorAll("[data-logo]").forEach((e) => (e.innerHTML = LOGO_SVG));
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let KEY = "";
+    try { KEY = sessionStorage.getItem("labsetu.adminkey") || ""; } catch {}
+    async function call(path, data) {
+      const r = await fetch("api/admin/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: KEY, ...data }) });
+      let j = {}; try { j = await r.json(); } catch {}
+      if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ")");
+      return j;
+    }
+    const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+    function showStatus(s) {
+      let html = `<h2>Status</h2>`;
+      if (s.smsReady) html += `<div class="state ok">✅ Real SMS is ON. Patients get their OTP and booking texts on their phone.</div>`;
+      else html += `<div class="state wait">⏳ SMS is not on yet. The site shows the OTP on screen until you save the SMS Gateway login below.</div>`;
+      if (s.gateway && !s.gateway.ok) html += `<div class="state bad">❌ ${esc(s.gateway.error)}</div>`;
+      if (s.gateway?.ok && s.gateway.devices) {
+        if (!s.gateway.devices.length) html += `<div class="state bad">📱 No phone is connected to this SMS Gateway account. Open the app and tap Start Service.</div>`;
+        s.gateway.devices.forEach((d) => {
+          const fresh = d.lastSeen && Date.now() - new Date(d.lastSeen) < 15 * 60000;
+          html += `<div class="state ${fresh ? "ok" : "wait"}">📱 ${esc(d.name)}: last seen ${esc(ago(d.lastSeen))}${fresh ? "" : ". Open the app and make sure the service is started and the phone has internet."}</div>`;
+        });
+      }
+      if (s.lockedByHosting?.length) html += `<p class="small muted">Some values are set in your hosting settings and override this page: ${esc(s.lockedByHosting.join(", "))}.</p>`;
+      $("#status-card").innerHTML = html;
+      $("#gwUser").value = s.gatewayUser || "";
+      $("#gwPass").placeholder = s.hasPassword ? "Saved (leave empty to keep)" : "";
+      $("#labPin").placeholder = s.labPinSet ? "Saved (leave empty to keep)" : "e.g. 482913";
+      $("#partnerLab").value = s.partnerLab || "";
+      $("#siteUrl").value = s.siteUrl || location.origin;
+      $("#sim").value = String(s.simNumber || "");
+      $("#gwUrl").value = s.gatewayUrl || "";
+    }
+    async function open() {
+      $("#key-err").textContent = "";
+      try { showStatus(await call("status")); $("#after").hidden = false; $("#unlock").hidden = true; try { sessionStorage.setItem("labsetu.adminkey", KEY); } catch {} }
+      catch (e) { $("#key-err").textContent = e.message; try { sessionStorage.removeItem("labsetu.adminkey"); } catch {} }
+    }
+    $("#unlock").addEventListener("submit", (e) => { e.preventDefault(); KEY = $("#key").value.trim().toUpperCase(); open(); });
+    if (KEY) open();
+
+    $("#setup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("#save-btn"); btn.disabled = true; btn.textContent = "Checking login…"; $("#save-err").textContent = "";
+      try {
+        const s = await call("setup", { gatewayUser: $("#gwUser").value, gatewayPass: $("#gwPass").value, labPin: $("#labPin").value, simNumber: $("#sim").value, partnerLab: $("#partnerLab").value, siteUrl: $("#siteUrl").value, gatewayUrl: $("#gwUrl").value });
+        $("#gwPass").value = ""; $("#labPin").value = "";
+        showStatus(s);
+        $("#status-card").scrollIntoView({ behavior: "smooth" });
+      } catch (err) { $("#save-err").textContent = err.message; }
+      btn.disabled = false; btn.textContent = "Save & check login";
+    });
+
+    $("#testPhone").addEventListener("input", (e) => (e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10)));
+    $("#test-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const box = $("#test-state"), btn = $("#test-btn");
+      btn.disabled = true; box.innerHTML = `<div class="state wait">Sending…</div>`;
+      try {
+        const r = await call("test-sms", { phone: $("#testPhone").value });
+        box.innerHTML = `<div class="state wait">Accepted by SMS Gateway. Waiting for your phone to send it…</div>`;
+        if (r.id) for (let i = 0; i < 20; i++) {
+          await new Promise((res) => setTimeout(res, 3000));
+          const st = await call("sms-state", { id: r.id }).catch(() => null);
+          if (!st) continue;
+          if (st.state === "Delivered") { box.innerHTML = `<div class="state ok">✅ Delivered! Check the phone. Login OTPs now arrive the same way.</div>`; break; }
+          if (st.state === "Sent") box.innerHTML = `<div class="state ok">✅ Sent by your phone. It should arrive in a few seconds.</div>`;
+          if (st.state === "Failed") { box.innerHTML = `<div class="state bad">❌ The phone couldn't send it: ${esc(st.error || "unknown error")}. Check the SIM has SMS balance and the app has SMS permission.</div>`; break; }
+          if (i === 19 && st.state === "Pending") box.innerHTML = `<div class="state bad">⏳ Your phone hasn't picked it up yet. Open SMS Gateway, make sure the service is started and the phone has internet, and set battery to Unrestricted.</div>`;
+        }
+      } catch (err) { box.innerHTML = `<div class="state bad">❌ ${esc(err.message)}</div>`; }
+      btn.disabled = false;
+    });
+  })();
+  </script>
+</body>
+</html>
