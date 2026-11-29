@@ -104,7 +104,14 @@
     const p = e.target.closest("[data-paid]");
     if (p) {
       const b = DB.getBooking(p.dataset.paid);
-      if (!confirm(`Received ${inr(b.total)} from ${b.name}?`)) return;
+      modal(`<div class="m-head"><h3>Payment received?</h3><button class="icon-btn" data-close>${icon("x")}</button></div>
+        <div class="m-body"><p class="muted">Confirm you received <b>${inr(b.total)}</b> from <b>${esc(b.name)}</b> for ${esc(b.id)}.</p>
+        <div class="m-actions"><button class="btn btn-ghost" data-close>Not yet</button><button class="btn btn-primary" data-paid-ok="${b.id}">Yes, mark paid</button></div></div>`);
+      return;
+    }
+    const pk = e.target.closest("[data-paid-ok]");
+    if (pk) {
+      const b = DB.getBooking(pk.dataset.paidOk); closeModal();
       DB.updateBooking(b.id, { paid: true, payMethod: "at-lab-paid", paidAt: Date.now() });
       DB.notify(b.phone, "Payment received", `We received ${inr(b.total)} at the lab for booking ${b.id}. Thank you!`, "paid");
       toast("Marked as paid"); return render();

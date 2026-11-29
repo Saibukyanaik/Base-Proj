@@ -1,7 +1,7 @@
 /* ==========================================================================
    LabSetu – patient website
-   Pages (hash routes): #/home #/services #/tests #/bookings #/reports
-                        #/profile #/notifications #/gallery #/contact
+   Pages (hash routes): #home #services #tests #bookings #reports
+                        #profile #notifications #gallery #contact
    ========================================================================== */
 (function () {
   const C = window.LAB_CONFIG, TESTS = window.LAB_TESTS, CATS = window.LAB_CATEGORIES;
@@ -169,7 +169,7 @@
   function logout() {
     DB.clearSession(); state.user = null;
     $("#account-menu").hidden = true;
-    location.hash = "#/home";
+    location.hash = "#home";
     $("#phone").value = "";
     showGate();
   }
@@ -262,7 +262,7 @@
           <span class="li-price">${inr(t.price)}</span>
           <button class="icon-btn sm" data-remove="${t.id}" aria-label="Remove">${icon("trash")}</button>
         </div>` : ""; }).join("")
-      : `<div class="empty"><div class="e-ic">${icon("cart")}</div><h3>No tests selected</h3><p class="small">Pick a sugar test, blood test or a package to get started.</p><br><a class="btn btn-dark btn-sm" href="#/tests" data-action="close-cart">Browse tests</a></div>`;
+      : `<div class="empty"><div class="e-ic">${icon("cart")}</div><h3>No tests selected</h3><p class="small">Pick a sugar test, blood test or a package to get started.</p><br><a class="btn btn-dark btn-sm" href="#tests" data-action="close-cart">Browse tests</a></div>`;
     $("#cart-foot").innerHTML = ids.length ? `
       <div class="total-row"><span class="muted">${ids.length} test${ids.length > 1 ? "s" : ""}</span><b>${inr(cartTotal(ids))}</b></div>
       <button class="btn btn-primary btn-block" data-action="checkout">Book a lab visit ${icon("arrow")}</button>
@@ -295,9 +295,14 @@
   let co = null;
   function openModal(html) { $("#modal-card").innerHTML = html; $("#modal").hidden = false; document.body.style.overflow = "hidden"; }
   function closeModal() { $("#modal").hidden = true; document.body.style.overflow = ""; co = null; }
+  function askConfirm(title, text, okLabel, onOk) {
+    openModal(`<div class="m-head"><h3>${esc(title)}</h3><button class="icon-btn" data-action="close-modal" aria-label="Close">${icon("x")}</button></div>
+      <div class="m-body"><p class="muted">${esc(text)}</p><div class="m-actions"><button class="btn btn-ghost" data-action="close-modal">Keep it</button><button class="btn btn-primary" id="confirm-ok">${esc(okLabel)}</button></div></div>`);
+    $("#confirm-ok").addEventListener("click", () => { closeModal(); onOk(); });
+  }
   function startCheckout() {
     const ids = getCart();
-    if (!ids.length) { toast("Add a test first", "info"); location.hash = "#/tests"; return; }
+    if (!ids.length) { toast("Add a test first", "info"); location.hash = "#tests"; return; }
     closeCart();
     co = { step: 1, ids, paid: null, dayIdx: 0, slot: null, method: "upi" };
     renderCheckout();
@@ -392,7 +397,7 @@
         <div class="code-box">${b.visitCode.split("").map((d) => `<span>${d}</span>`).join("")}</div>
         <div class="m-actions" style="justify-content:center">
           <button class="btn btn-ghost" data-ics="${b.id}">${icon("calendar")} Add to calendar</button>
-          <a class="btn btn-dark" href="#/bookings" data-action="close-modal">View my bookings ${icon("arrow")}</a>
+          <a class="btn btn-dark" href="#bookings" data-action="close-modal">View my bookings ${icon("arrow")}</a>
         </div>
       </div>`;
     }
@@ -475,16 +480,16 @@
           <h1><span class="line"><span>Lab tests,</span></span><span class="line"><span><em>booked in a tap.</em></span></span><span class="line"><span>Reports in 2 hours.</span></span></h1>
           <p class="hero-lead">Sugar tests, blood tests, thyroid, full-body packages and more at our partner lab in ${esc(C.city)}. Choose your tests, pick a time, walk in, and get your report on your phone.</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="#/tests">Book a test ${icon("arrow")}</a>
-            <a class="btn btn-ghost" href="#/reports">${icon("file")} My reports</a>
+            <a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a>
+            <a class="btn btn-ghost" href="#reports">${icon("file")} My reports</a>
           </div>
           <div class="hero-stats">
             <div><b data-count="${TESTS.length}">0</b><span>tests & packages</span></div>
             <div><b data-count="2">0</b><span>hours to report</span></div>
             <div><b>${hourLabel(C.hours.open).replace(" ", "")}</b><span>opens daily</span></div>
           </div>
-          ${missing.length ? `<div class="banner">${icon("user")}<p>Complete your profile (${missing.map((m) => ({ bloodGroup: "blood group", height: "height", weight: "weight", email: "email" }[m])).join(", ")}) so the lab has your details.</p><a class="btn btn-dark btn-sm" href="#/profile">Complete profile</a></div>` : ""}
-          ${next ? `<div class="banner" style="background:var(--mint-soft);border-color:#b7e6d8">${icon("calendar")}<p>Next visit: <b>${fmtWhen(next.slot)}</b> · code <b>${next.visitCode}</b> · ${esc(next.status === "collected" ? "report being prepared" : "booked")}</p><a class="btn btn-dark btn-sm" href="#/bookings">View</a></div>` : ""}
+          ${missing.length ? `<div class="banner">${icon("user")}<p>Complete your profile (${missing.map((m) => ({ bloodGroup: "blood group", height: "height", weight: "weight", email: "email" }[m])).join(", ")}) so the lab has your details.</p><a class="btn btn-dark btn-sm" href="#profile">Complete profile</a></div>` : ""}
+          ${next ? `<div class="banner" style="background:var(--mint-soft);border-color:#b7e6d8">${icon("calendar")}<p>Next visit: <b>${fmtWhen(next.slot)}</b> · code <b>${next.visitCode}</b> · ${esc(next.status === "collected" ? "report being prepared" : "booked")}</p><a class="btn btn-dark btn-sm" href="#bookings">View</a></div>` : ""}
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="orb-ring r2"></div><div class="orb-ring"></div>
@@ -534,25 +539,25 @@
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Our services</span><h2>Everything for your <em>lab visit</em></h2></div><p>One account for booking, paying, reminders and keeping all your medical reports safe.</p></div>
         <div class="services">
-          <a class="svc feature reveal" href="#/tests" style="--i:0">
+          <a class="svc feature reveal" href="#tests" style="--i:0">
             <div class="svc-ic">${icon("flask")}</div>
             <h3>Lab tests</h3>
             <p>${TESTS.length - pkgs.length} individual tests and ${pkgs.length} health packages. Blood sugar, CBP, lipid, thyroid, liver, kidney, vitamins, fever panels and more.</p>
             <ul class="mini-list"><li>${icon("check")} Clear prices, no hidden charges</li><li>${icon("check")} Fasting guidance for every test</li><li>${icon("check")} Packages that save you money</li></ul>
             <span class="more">See tests & prices ${icon("arrow")}</span>
           </a>
-          <a class="svc reveal" href="#/reports" style="--i:1"><div class="svc-ic tone-mint">${icon("file")}</div><h3>Lab reports</h3><p>Reports arrive within 2 hours of sample collection. Download any time.</p><span class="more">My reports ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#/tests" style="--i:2"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Blood sample collection</h3><p>Trained staff, sterile single-use needles and a quick, comfortable draw.</p><span class="more">Book now ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#/bookings" style="--i:3"><div class="svc-ic tone-amber">${icon("clock")}</div><h3>Smart time slots</h3><p>Pick a time that suits you. Morning slots marked for fasting tests.</p><span class="more">My bookings ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#/notifications" style="--i:4"><div class="svc-ic tone-violet">${icon("bell")}</div><h3>SMS updates</h3><p>Booking confirmation, visit code and “report ready” alerts.</p><span class="more">Notifications ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#/profile" style="--i:5"><div class="svc-ic tone-deep">${icon("shield")}</div><h3>Health profile & locker</h3><p>Blood group, height, weight, conditions – plus upload old reports.</p><span class="more">My profile ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#reports" style="--i:1"><div class="svc-ic tone-mint">${icon("file")}</div><h3>Lab reports</h3><p>Reports arrive within 2 hours of sample collection. Download any time.</p><span class="more">My reports ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#tests" style="--i:2"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Blood sample collection</h3><p>Trained staff, sterile single-use needles and a quick, comfortable draw.</p><span class="more">Book now ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#bookings" style="--i:3"><div class="svc-ic tone-amber">${icon("clock")}</div><h3>Smart time slots</h3><p>Pick a time that suits you. Morning slots marked for fasting tests.</p><span class="more">My bookings ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#notifications" style="--i:4"><div class="svc-ic tone-violet">${icon("bell")}</div><h3>SMS updates</h3><p>Booking confirmation, visit code and “report ready” alerts.</p><span class="more">Notifications ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#profile" style="--i:5"><div class="svc-ic tone-deep">${icon("shield")}</div><h3>Health profile & locker</h3><p>Blood group, height, weight, conditions – plus upload old reports.</p><span class="more">My profile ${icon("arrow")}</span></a>
         </div>
       </div>
     </section>
 
     <section class="section" style="padding-top:20px">
       <div class="wrap">
-        <div class="sec-head reveal"><div><span class="eyebrow">Popular tests</span><h2>Most booked in <em>${esc(C.city)}</em></h2></div><a class="btn btn-ghost" href="#/tests">All ${TESTS.length} tests ${icon("arrow")}</a></div>
+        <div class="sec-head reveal"><div><span class="eyebrow">Popular tests</span><h2>Most booked in <em>${esc(C.city)}</em></h2></div><a class="btn btn-ghost" href="#tests">All ${TESTS.length} tests ${icon("arrow")}</a></div>
         <div class="tests">${pop.map(testCard).join("")}</div>
       </div>
     </section>
@@ -606,7 +611,7 @@
             <div class="c-row">${icon("chat")}<div><b>WhatsApp</b><span><a href="https://wa.me/${esc(C.whatsapp)}" target="_blank" rel="noopener">Message us</a></span></div></div>
             <a class="btn btn-light" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${icon("pin")} Get directions</a>
           </div>
-          <div class="map reveal" style="--i:1"><iframe title="Map of ${esc(C.city)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(C.city + ", Andhra Pradesh")}&z=14&output=embed"></iframe></div>
+          <div class="map reveal" style="--i:1">${C.embedMap === false ? `<a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${icon("pin")}<b>${esc(C.city)}</b><span>${esc(C.district)}</span><span class="btn btn-dark btn-sm">Open in Google Maps ${icon("arrow")}</span></a>` : `<iframe title="Map of ${esc(C.city)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(C.city + ", Andhra Pradesh")}&z=14&output=embed"></iframe>`}</div>
         </div>
         <div style="margin-top:56px">
           <div class="sec-head reveal" style="margin-bottom:24px"><div><span class="eyebrow">FAQ</span><h2>Good to <em>know</em></h2></div></div>
@@ -653,7 +658,7 @@
     return `<section class="wrap page-head"><span class="eyebrow">My bookings</span><h1>Your lab <em>visits</em></h1><p>Show the 4-digit visit code at the lab counter. We’ll SMS you when your report is ready.</p></section>
     <section class="wrap">
       <div class="tabs"><button class="${state.bookTab === "upcoming" ? "on" : ""}" data-btab="upcoming">Upcoming (${up.length})</button><button class="${state.bookTab === "past" ? "on" : ""}" data-btab="past">Completed (${past.length})</button></div>
-      <div class="bk-list">${list.length ? list.map(bookingCard).join("") : `<div class="empty"><div class="e-ic">${icon("calendar")}</div><h3>${state.bookTab === "upcoming" ? "No upcoming visits" : "Nothing here yet"}</h3><p>Book a test and it will show up here.</p><br><a class="btn btn-primary" href="#/tests">Book a test</a></div>`}</div>
+      <div class="bk-list">${list.length ? list.map(bookingCard).join("") : `<div class="empty"><div class="e-ic">${icon("calendar")}</div><h3>${state.bookTab === "upcoming" ? "No upcoming visits" : "Nothing here yet"}</h3><p>Book a test and it will show up here.</p><br><a class="btn btn-primary" href="#tests">Book a test</a></div>`}</div>
     </section>`;
   }
   function bookingCard(b, i) {
@@ -682,7 +687,7 @@
       <div class="bk-actions">
         ${cd}
         ${b.status === "scheduled" ? `<button class="btn btn-ghost btn-sm" data-ics="${b.id}">${icon("calendar")} Add to calendar</button><button class="btn btn-ghost btn-sm" data-cancel="${b.id}">${icon("x")} Cancel</button>` : ""}
-        ${b.status === "ready" ? `<a class="btn btn-dark btn-sm" href="#/reports">${icon("file")} View report</a>` : ""}
+        ${b.status === "ready" ? `<a class="btn btn-dark btn-sm" href="#reports">${icon("file")} View report</a>` : ""}
       </div>
     </article>`;
   }
@@ -700,7 +705,7 @@
     const docs = DB.docs(u.phone);
     return `<section class="wrap page-head"><span class="eyebrow">Lab reports</span><h1>Your <em>reports</em>, all in one place</h1><p>Reports from your lab visits appear here automatically. You can also keep old reports and prescriptions in your personal locker.</p></section>
     <section class="wrap">
-      ${pending.length ? `<div class="note" style="margin-bottom:18px">${icon("clock")}<span>${pending.length} report${pending.length > 1 ? "s are" : " is"} on the way. <a class="link-btn" href="#/bookings">Track in My bookings</a></span></div>` : ""}
+      ${pending.length ? `<div class="note" style="margin-bottom:18px">${icon("clock")}<span>${pending.length} report${pending.length > 1 ? "s are" : " is"} on the way. <a class="link-btn" href="#bookings">Track in My bookings</a></span></div>` : ""}
       <div class="rp-grid">${ready.length ? ready.map((b, i) => `
         <article class="rp reveal" style="--i:${i}">
           <div class="rp-ic">${icon("file")}</div>
@@ -940,7 +945,7 @@
       const bt = t.closest("[data-btab]"); if (bt) { state.bookTab = bt.dataset.btab; return route(); }
       const ics = t.closest("[data-ics]"); if (ics) return downloadICS(ics.dataset.ics);
       const cx = t.closest("[data-cancel]"); if (cx) return cancelBooking(cx.dataset.cancel);
-      const dd = t.closest("[data-del-doc]"); if (dd) { if (confirm("Delete this file from your locker?")) { DB.removeDoc(state.user.phone, dd.dataset.delDoc); route(); } return; }
+      const dd = t.closest("[data-del-doc]"); if (dd) return askConfirm("Delete file?", "This removes the file from your locker.", "Delete", () => { DB.removeDoc(state.user.phone, dd.dataset.delDoc); route(); });
       const vr = t.closest("[data-view-report]"); if (vr) return viewReport(vr.dataset.viewReport);
       const fig = t.closest(".gallery figure:not(.empty)"); if (fig) return lightbox(fig.dataset.full);
 
@@ -985,7 +990,10 @@
   }
   function cancelBooking(id) {
     const b = DB.getBooking(id); if (!b || b.status !== "scheduled") return;
-    if (!confirm(`Cancel booking ${id} on ${fmtWhen(b.slot)}?`)) return;
+    askConfirm("Cancel this visit?", `Booking ${id} on ${fmtWhen(b.slot)} will be cancelled.${b.paid ? " Your online payment will be refunded." : ""}`, "Cancel visit", () => doCancel(b));
+  }
+  function doCancel(b) {
+    const id = b.id;
     DB.updateBooking(id, { status: "cancelled", cancelledAt: Date.now() });
     DB.pushLabFeed({ type: "cancel", bookingId: id });
     DB.notify(b.phone, "Booking cancelled", `Booking ${id} has been cancelled.${b.paid ? " Your payment of " + inr(b.total) + " will be refunded in 3–5 working days." : ""}`, "cancel");

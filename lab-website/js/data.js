@@ -23,6 +23,7 @@ window.LAB_CONFIG = {
   otpLength: 6,
   otpValidMinutes: 5,
   labDeskPin: "2580",                     // PIN for the lab-partner desk (lab.html) – change it!
+  embedMap: true,                         // false = show an "Open in Google Maps" card instead of the embedded map
 };
 
 window.LAB_CATEGORIES = [
