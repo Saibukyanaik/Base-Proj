@@ -24,6 +24,8 @@ window.LAB_CONFIG = {
   otpValidMinutes: 5,
   labDeskPin: "2580",                     // PIN for the lab-partner desk (lab.html) – change it!
   embedMap: true,
+  // "About us" section on the home page. Fill in name to show it under the photo; set to null to hide the section.
+  about: { photo: "images/founder.png", width: 320, height: 512, name: "", role: "Founder, LabSetu" },
   // Offer banner at the top of the home page. Put a new image in images/ and change src, or set to null to hide it.
   promoBanner: { src: "images/promo-banner.webp", width: 1640, height: 924, link: "#tests",
                  alt: "Blood test discount: up to 30% off. Book now." },                         // false = show an "Open in Google Maps" card instead of the embedded map

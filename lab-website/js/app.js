@@ -672,8 +672,34 @@
       </div>
     </section>
 
+    ${aboutHTML()}
     ${galleryHTML()}
     ${contactHTML()}`;
+  }
+
+  function aboutHTML() {
+    const a = C.about;
+    if (!a || !a.photo) return "";
+    return `<section class="section" id="about" style="padding-top:20px">
+      <div class="wrap about">
+        <figure class="about-photo reveal">
+          <div class="about-frame"><img src="${esc(a.photo)}" alt="${esc(a.name ? a.name + ", " + a.role : a.role)}" width="${+a.width || 320}" height="${+a.height || 512}" loading="lazy" onerror="this.closest('#about').remove()"></div>
+          <figcaption>${a.name ? `<b>${esc(a.name)}</b>` : ""}<span>${esc(a.role)}</span></figcaption>
+          <span class="about-badge">${icon("pin")} ${esc(C.city)}</span>
+        </figure>
+        <div class="about-text reveal" style="--i:1">
+          <span class="eyebrow">About us</span>
+          <h2 class="serif">A local team, <em>right here in ${esc(C.city)}</em></h2>
+          <p>${esc(C.brand)} is run from ${esc(C.city)} for the people of ${esc(C.city)} and nearby villages. We book your tests with our partner lab, tell the lab you're coming, and send your report to your phone, so you spend less time waiting and more time getting on with your day.</p>
+          <ul class="about-points">
+            <li>${icon("phone")}<span><b>Talk to a real person</b>Call or WhatsApp us at ${esc(C.phone)} for help with booking or reports.</span></li>
+            <li>${icon("shield")}<span><b>Trusted partner lab</b>Samples are collected and tested by ${esc(C.partnerLab)}.</span></li>
+            <li>${icon("clock")}<span><b>Open every day</b>${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}, with reports within ${C.reportHours} hours of your sample.</span></li>
+          </ul>
+          <div class="hero-cta" style="margin-top:6px"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">${icon("pin")} Visit us</a></div>
+        </div>
+      </div>
+    </section>`;
   }
 
   function galleryHTML() {
@@ -970,7 +996,7 @@
   /* ======================================================================
      ROUTER
      ====================================================================== */
-  const SECTION_ROUTES = { services: "services", gallery: "gallery", contact: "contact", how: "how" };
+  const SECTION_ROUTES = { services: "services", gallery: "gallery", contact: "contact", how: "how", about: "about" };
   let lastPage = "";
   function route() {
     if (!state.user) return;
