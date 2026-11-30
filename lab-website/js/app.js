@@ -557,7 +557,14 @@
     const pkgs = TESTS.filter((t) => t.cat === "packages");
     const next = DB.bookingsFor(u.phone).filter((b) => b.status !== "cancelled" && b.status !== "ready").sort((a, b) => a.slot - b.slot)[0];
     const marquee = TESTS.slice(0, 18).map((t) => `<span>${esc(t.name.replace(/\s*\(.*\)/, ""))}</span>`).join("");
+    const pb = C.promoBanner;
     return `
+    ${pb && pb.src ? `<section class="promo wrap">
+      <a class="promo-card" href="${esc(pb.link || "#tests")}" aria-label="${esc(pb.alt)}">
+        <img src="${esc(pb.src)}" alt="${esc(pb.alt)}" width="${+pb.width || 1640}" height="${+pb.height || 924}" fetchpriority="high" onerror="this.closest('.promo').remove()">
+        <span class="promo-shine" aria-hidden="true"></span>
+      </a>
+    </section>` : ""}
     <section class="hero">
       <div class="blob b1"></div><div class="blob b2"></div>
       <div class="wrap hero-grid">

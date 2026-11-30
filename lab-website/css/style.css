@@ -751,6 +751,17 @@ select option { background: var(--surface-2); color: var(--ink); }
 .fc1 .fc-ic { background: #d9f2ea; color: #0f7a68; }
 .fc3 .fc-ic { background: #fbecd0; color: #a36a00; }
 
+/* offer banner (top of home page) */
+.promo { padding-top: 22px; }
+.promo-card { position: relative; display: block; border-radius: 26px; overflow: hidden; aspect-ratio: 1640 / 924; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .3), 0 40px 90px -40px rgba(0, 0, 0, .95), 0 0 0 1px rgba(216, 184, 120, .12); animation: promoIn 1s var(--ease) both; transition: transform .5s var(--ease), box-shadow .5s; }
+.promo-card img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); animation: promoZoom 14s ease-in-out infinite alternate; }
+.promo-card:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--gold), 0 50px 100px -40px rgba(0, 0, 0, .95), 0 0 0 4px rgba(216, 184, 120, .15); }
+.promo-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .22) 50%, transparent 65%); transform: translateX(-120%); animation: promoShine 6s ease-in-out 1.2s infinite; pointer-events: none; }
+@keyframes promoIn { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes promoZoom { to { transform: scale(1.09); } }
+@keyframes promoShine { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@media (max-width: 720px) { .promo { padding-top: 14px; } .promo-card { border-radius: 18px; } }
+
 /* marquee & banners */
 .marquee { background: #0c0c0b; color: var(--ink); border-block: 1px solid rgba(216, 184, 120, .25); box-shadow: none; }
 .marquee span::after { color: var(--gold); }

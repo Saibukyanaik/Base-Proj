@@ -23,7 +23,10 @@ window.LAB_CONFIG = {
   otpLength: 6,
   otpValidMinutes: 5,
   labDeskPin: "2580",                     // PIN for the lab-partner desk (lab.html) – change it!
-  embedMap: true,                         // false = show an "Open in Google Maps" card instead of the embedded map
+  embedMap: true,
+  // Offer banner at the top of the home page. Put a new image in images/ and change src, or set to null to hide it.
+  promoBanner: { src: "images/promo-banner.webp", width: 1640, height: 924, link: "#tests",
+                 alt: "Blood test discount: up to 30% off. Book now." },                         // false = show an "Open in Google Maps" card instead of the embedded map
 };
 
 window.LAB_CATEGORIES = [
