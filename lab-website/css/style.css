@@ -762,26 +762,30 @@ select option { background: var(--surface-2); color: var(--ink); }
 @keyframes promoShine { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 @media (max-width: 720px) { .promo { padding-top: 14px; } .promo-card { border-radius: 18px; } }
 
-/* about us */
-.about { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; }
-.about-photo { margin: 0; position: relative; justify-self: center; width: min(320px, 100%); }
-.about-frame { border-radius: 200px 200px 28px 28px; overflow: hidden; aspect-ratio: 320 / 512; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .35), 0 0 0 8px rgba(216, 184, 120, .07), 0 40px 90px -30px #000; animation: bob 7s ease-in-out infinite; }
-.about-frame img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
-.about-photo:hover .about-frame img { transform: scale(1.04); }
-.about-photo figcaption { margin-top: 18px; text-align: center; display: grid; gap: 2px; }
-.about-photo figcaption b { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; }
-.about-photo figcaption span { color: var(--gold); font-weight: 700; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
-.about-badge { position: absolute; top: 24px; right: -18px; display: inline-flex; gap: 6px; align-items: center; padding: 8px 14px; border-radius: 999px; background: #f5eedf; color: #17140f; font-weight: 700; font-size: .82rem; box-shadow: 0 20px 40px -16px #000; animation: bob 5s ease-in-out infinite; animation-delay: -2s; }
-.about-badge .ic { color: #d4472f; }
-.about-text { display: grid; gap: 18px; }
-.about-text h2 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); max-width: 16ch; }
-.about-text > p { color: var(--ink-2); max-width: 56ch; }
-.about-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+/* about us: wide picture with the text on its dark left side */
+.about-hero { position: relative; border-radius: 28px; overflow: hidden; min-height: 600px; display: flex; align-items: center; background: #05090c; box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .22), 0 40px 90px -40px #000; isolation: isolate; }
+.about-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; z-index: -2; transform: scale(1.03); animation: promoZoom 18s ease-in-out infinite alternate; }
+.about-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(4, 8, 11, .94) 0%, rgba(4, 8, 11, .82) 34%, rgba(4, 8, 11, .25) 58%, transparent 75%), linear-gradient(0deg, rgba(4, 8, 11, .55), transparent 30%); }
+.about-copy { position: relative; display: grid; gap: 16px; width: min(560px, 54%); padding: 56px; }
+.about-copy h2 { font-size: clamp(2.1rem, 4vw, 3.3rem); }
+.about-copy > p { color: var(--ink-2); }
+.about-chip { position: absolute; right: 22px; bottom: 22px; display: grid; gap: 2px; text-align: right; padding: 10px 16px; border-radius: 14px; background: rgba(5, 9, 12, .62); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .3); }
+.about-chip b { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; }
+.about-chip span { color: var(--gold); font-weight: 700; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.about-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .about-points li { display: flex; gap: 14px; align-items: flex-start; }
 .about-points .ic { flex: none; width: 40px; height: 40px; padding: 10px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .3); }
 .about-points span { color: var(--ink-2); font-size: .94rem; }
 .about-points b { display: block; color: var(--ink); font-size: 1rem; }
-@media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 34px; } .about-photo { width: min(260px, 80%); } .about-badge { right: -8px; } }
+@media (max-width: 860px) {
+  .about-hero { display: block; min-height: 0; }
+  .about-bg { position: relative; inset: auto; height: auto; aspect-ratio: 1264 / 848; object-position: center; animation: none; transform: none; display: block; }
+  .about-hero::before { background: linear-gradient(0deg, #05090c 0%, transparent 28%); height: calc((100vw - 32px) * 848 / 1264); }
+  .about-copy { width: auto; padding: 8px 22px 28px; }
+  .about-chip { top: calc((100vw - 32px) * 848 / 1264 - 46px); bottom: auto; right: 12px; padding: 6px 12px; border-radius: 10px; }
+  .about-chip span { font-size: .66rem; }
+  .about-chip b { font-size: 1.05rem; }
+}
 
 /* marquee & banners */
 .marquee { background: #0c0c0b; color: var(--ink); border-block: 1px solid rgba(216, 184, 120, .25); box-shadow: none; }
