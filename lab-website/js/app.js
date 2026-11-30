@@ -681,7 +681,7 @@
     const a = C.about;
     if (!a || !a.photo) return "";
     const who = a.name ? `${a.name}, ${a.role}` : a.role;
-    return `<section class="section" id="about" style="padding-top:20px">
+    return `<section class="section" id="about-teaser" style="padding-top:20px">
       <div class="wrap">
         <div class="about-hero reveal">
           <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" loading="lazy" onerror="this.closest('#about').remove()">
@@ -695,8 +695,57 @@
               <li>${icon("shield")}<span><b>Trusted partner lab</b>Samples are collected and tested by ${esc(C.partnerLab)}.</span></li>
               <li>${icon("clock")}<span><b>Open every day</b>${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}, with reports within ${C.reportHours} hours of your sample.</span></li>
             </ul>
-            <div class="hero-cta" style="margin-top:4px"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">${icon("pin")} Visit us</a></div>
+            <div class="hero-cta" style="margin-top:4px"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#about">More about us ${icon("arrow")}</a></div>
           </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* About page: the founder picture as a full-width hero, like the home page */
+  function pageAbout() {
+    const a = C.about || {};
+    const who = a.name ? `${a.name}, ${a.role}` : (a.role || "");
+    const nTests = TESTS.filter((t) => t.cat !== "packages").length, nPk = TESTS.length - nTests;
+    return `
+    ${a.photo ? `<section class="about-page-hero">
+      <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" fetchpriority="high">
+      <div class="wrap about-page-copy">
+        <div class="hello">${icon("pin")} ${esc(C.city)}, ${esc(C.district)}</div>
+        <h1 class="serif"><span class="line"><span>Your bridge</span></span><span class="line"><span><em>to better health</em></span></span><span class="line"><span>in ${esc(C.city)}.</span></span></h1>
+        <p class="hero-lead">“Setu” means bridge. ${esc(C.brand)} connects you to a trusted lab: you choose your tests online, we make sure the lab is ready for you, and your report comes to your phone.</p>
+        <div class="hero-cta"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">${icon("pin")} Visit us</a></div>
+      </div>
+      ${who ? `<span class="about-chip">${a.name ? `<b>${esc(a.name)}</b>` : ""}<span>${esc(a.role)}</span></span>` : ""}
+    </section>` : ""}
+
+    <section class="section">
+      <div class="wrap">
+        <div class="sec-head reveal"><div><span class="eyebrow">What we do</span><h2>Lab tests without <em>the hassle</em></h2></div><p>We handle the booking and the waiting. You just come in at your time.</p></div>
+        <div class="services">
+          <div class="svc reveal" style="--i:0"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Book any test</h3><p>${nTests} tests and ${nPk} health packages: sugar, blood, thyroid, cholesterol, vitamins, fever panels and more, with prices shown upfront.</p></div>
+          <div class="svc reveal" style="--i:1"><div class="svc-ic tone-amber">${icon("calendar")}</div><h3>The lab knows you're coming</h3><p>Pick a time. Your booking reaches the lab instantly, and you get a 4-digit visit code by SMS.</p></div>
+          <div class="svc reveal" style="--i:2"><div class="svc-ic tone-mint">${icon("file")}</div><h3>Reports on your phone</h3><p>Your report is ready within ${C.reportHours} hours of giving your sample. We text you when it's ready.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:10px">
+      <div class="wrap">
+        <div class="about-stats reveal">
+          <div><b>${TESTS.length}</b><span>tests & packages</span></div>
+          <div><b>${C.reportHours} h</b><span>to your report</span></div>
+          <div><b>${hourLabel(C.hours.open).replace(" ", "")}–${hourLabel(C.hours.close).replace(" ", "")}</b><span>open every day</span></div>
+          <div><b>SMS</b><span>updates at every step</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:10px">
+      <div class="wrap">
+        <div class="about-cta reveal">
+          <div><span class="eyebrow">Ready when you are</span><h2 class="serif">Book your test in <em>under a minute</em></h2><p class="muted">Questions first? Call or WhatsApp us at ${esc(C.phone)}.</p></div>
+          <div class="hero-cta" style="margin:0"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">Contact us</a></div>
         </div>
       </div>
     </section>`;
@@ -996,14 +1045,14 @@
   /* ======================================================================
      ROUTER
      ====================================================================== */
-  const SECTION_ROUTES = { services: "services", gallery: "gallery", contact: "contact", how: "how", about: "about" };
+  const SECTION_ROUTES = { services: "services", gallery: "gallery", contact: "contact", how: "how", "about-us": "about-teaser" };
   let lastPage = "";
   function route() {
     if (!state.user) return;
     const raw = location.hash.replace(/^#\/?/, "") || "home";
     const name = raw.split("/")[0];
     const page = SECTION_ROUTES[name] ? "home" : name;
-    const pages = { home: pageHome, tests: pageTests, bookings: pageBookings, reports: pageReports, profile: pageProfile, notifications: pageNotifications };
+    const pages = { home: pageHome, about: pageAbout, tests: pageTests, bookings: pageBookings, reports: pageReports, profile: pageProfile, notifications: pageNotifications };
     const fn = pages[page] || pageHome;
     const view = $("#view");
     view.innerHTML = fn();
