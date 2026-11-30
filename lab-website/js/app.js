@@ -575,7 +575,7 @@
             <div><b>${hourLabel(C.hours.open).replace(" ", "")}</b><span>opens daily</span></div>
           </div>
           ${missing.length ? `<div class="banner">${icon("user")}<p>Complete your profile (${missing.map((m) => ({ bloodGroup: "blood group", height: "height", weight: "weight", email: "email" }[m])).join(", ")}) so the lab has your details.</p><a class="btn btn-dark btn-sm" href="#profile">Complete profile</a></div>` : ""}
-          ${next ? `<div class="banner" style="background:var(--mint-soft);border-color:#b7e6d8">${icon("calendar")}<p>Next visit: <b>${fmtWhen(next.slot)}</b> · code <b>${next.visitCode}</b> · ${esc(next.status === "collected" ? "report being prepared" : "booked")}</p><a class="btn btn-dark btn-sm" href="#bookings">View</a></div>` : ""}
+          ${next ? `<div class="banner" style="background:var(--mint-soft);border-color:rgba(111,211,189,.3)">${icon("calendar")}<p>Next visit: <b>${fmtWhen(next.slot)}</b> · code <b>${next.visitCode}</b> · ${esc(next.status === "collected" ? "report being prepared" : "booked")}</p><a class="btn btn-dark btn-sm" href="#bookings">View</a></div>` : ""}
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="orb-ring r2"></div><div class="orb-ring"></div>
@@ -1059,7 +1059,7 @@
     $("#scrim").addEventListener("click", closeCart);
     $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" && co?.step !== "paying") closeModal(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#modal").hidden && co?.step !== "paying") closeModal(); closeCart(); $(".lightbox")?.remove(); } });
-    window.addEventListener("hashchange", route);
+    window.addEventListener("hashchange", () => { if (!$("#modal").hidden && co?.step !== "paying") closeModal(); closeCart(); route(); });
     setInterval(tickCountdowns, 30000);
 
     // live updates from the lab desk (other tab) → show "SMS" + refresh
