@@ -23,6 +23,7 @@ window.LAB_CONFIG = {
   otpLength: 6,
   otpValidMinutes: 5,
   labDeskPin: "2580",                     // PIN for the lab-partner desk (lab.html) – change it!
+  startPage: "about",                     // first page after login: "about" or "home"
   embedMap: true,
   // "About us" section on the home page. Fill in name to show it under the photo; set to null to hide the section.
   about: { photo: "images/founder.webp", width: 1264, height: 848, name: "", role: "Founder, LabSetu" },

@@ -248,6 +248,8 @@
     state.seenNotes = new Set(DB.notes(phone).map((n) => n.id));
     $("#gate").hidden = true;
     document.body.style.overflow = "";
+    // always open the start page right after logging in (no extra history entry)
+    try { history.replaceState(null, "", location.pathname + location.search + "#" + (C.startPage || "home")); } catch {}
     enterSite();
     toast(isNew ? `Welcome, ${state.user.name.split(" ")[0]}! Account created.` : `Welcome back, ${state.user.name.split(" ")[0]}!`, "spark");
   }
@@ -1049,7 +1051,7 @@
   let lastPage = "";
   function route() {
     if (!state.user) return;
-    const raw = location.hash.replace(/^#\/?/, "") || "home";
+    const raw = location.hash.replace(/^#\/?/, "") || C.startPage || "home";
     const name = raw.split("/")[0];
     const page = SECTION_ROUTES[name] ? "home" : name;
     const pages = { home: pageHome, about: pageAbout, tests: pageTests, bookings: pageBookings, reports: pageReports, profile: pageProfile, notifications: pageNotifications };
