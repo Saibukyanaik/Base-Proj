@@ -105,10 +105,10 @@ function createApi({ env = process.env, store = memoryStore(), log = console, ad
   const rs = (n) => "Rs " + Number(n).toLocaleString("en-IN");
   const TEMPLATES = {
     booking:   { by: "patient", text: (b) => `${CFG.brand}: Booking ${b.id} confirmed. Visit ${CFG.partnerLab} on ${fmtWhen(b.slot)}. Visit code ${b.visitCode}. ${b.paid ? "Paid " + rs(b.total) : "Pay " + rs(b.total) + " at the lab"}.` },
-    cancel:    { by: "patient", text: (b) => `${CFG.brand}: Booking ${b.id} is cancelled.${b.paid ? " Your " + rs(b.total) + " will be refunded in 3-5 working days." : ""}` },
+    cancel:    { by: "patient", text: (b) => `${CFG.brand}: Booking ${b.id} is cancelled.${b.paid ? " Your online payment of " + rs(b.total) + " will be refunded to the same account." : ""}` },
     collected: { by: "lab", text: (b) => `${CFG.brand}: Sample for ${b.id} collected at ${fmtClock(b.at)}. Your report will be ready by ${fmtClock(b.eta)}.` },
     ready:     { by: "lab", text: (b) => `${CFG.brand}: Your lab report for ${b.id} is ready. Open My Reports${CFG.siteUrl ? " at " + CFG.siteUrl : " on the " + CFG.brand + " website"} to view it.` },
-    paid:      { by: "lab", text: (b) => `${CFG.brand}: Payment of ${rs(b.total)} received for ${b.id}. Thank you!` },
+    paid:      { by: "lab", text: (b) => `${CFG.brand}: Payment of ${rs(b.total)} received for ${b.id}. Thank you.` },
   };
   const isTime = (t) => Number.isFinite(t) && Math.abs(t - Date.now()) < 31 * 864e5;
   function checkBooking(kind, b) {
@@ -214,7 +214,7 @@ function createApi({ env = process.env, store = memoryStore(), log = console, ad
       await loadConfig(true);
       if (!smsReady) return out(400, { error: "Save the SMS Gateway username and password first." });
       const to = cleanPhone(body.phone);
-      if (!validPhone(to)) return out(400, { error: "Enter a valid 10-digit Indian mobile number." });
+      if (!validPhone(to)) return out(400, { error: "Enter a valid 10 digit Indian mobile number." });
       if (!(await allowed("t:" + to, 5, 3600e3))) return out(429, { error: "Too many test SMS to this number. Try later." });
       try {
         const r = await sendSms(to, `${CFG.brand} test SMS: your SMS gateway is working. Patients will now get their OTP on their phone.`, 600);
@@ -285,7 +285,7 @@ function createApi({ env = process.env, store = memoryStore(), log = console, ad
     }
 
     const phone = cleanPhone(body.phone);
-    if (!validPhone(phone)) return out(400, { error: "Enter a valid 10-digit Indian mobile number." });
+    if (!validPhone(phone)) return out(400, { error: "Enter a valid 10 digit Indian mobile number." });
 
     if (!CFG.secret) return out(503, { error: "SMS is not set up on the server yet." });
 

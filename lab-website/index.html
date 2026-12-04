@@ -3,16 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LabSetu · Lab Tests & Reports in Narasaraopet</title>
-  <meta name="description" content="Book blood tests, sugar tests and health packages at our partner lab in Narasaraopet. Pick a slot, visit, and get your report within 2 hours.">
-  <meta name="theme-color" content="#070707">
+  <title>LabSetu · Lab tests and reports in Narasaraopet</title>
+  <meta name="description" content="Book blood tests, sugar tests and health packages at our partner lab in Narasaraopet. Pick a time, visit the lab, and get your report on your phone within 2 hours.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LabSetu">
+  <meta property="og:title" content="LabSetu · Lab tests and reports in Narasaraopet">
+  <meta property="og:description" content="Book your lab test online, visit at your time, and get your report on your phone within 2 hours.">
+  <meta property="og:url" content="https://labsetu-narasaraopet.netlify.app/">
+  <meta property="og:image" content="https://labsetu-narasaraopet.netlify.app/images/founder.webp">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#home" data-action="skip">Skip to content</a>
 
   <!-- ===================== LOGIN GATE (phone + OTP) ===================== -->
   <div id="gate" class="gate" hidden>
@@ -28,7 +36,7 @@
       <!-- step 1: phone -->
       <form id="gate-phone" class="gate-step is-active" novalidate>
         <h1 class="serif">Welcome. <em>Let’s get you tested.</em></h1>
-        <p class="muted">Log in with your mobile number. We’ll send a one-time password (OTP).</p>
+        <p class="muted">Log in with your mobile number. We’ll send a one time password (OTP).</p>
         <label class="field">
           <span>Mobile number</span>
           <div class="phone-input">
@@ -70,13 +78,13 @@
   <header class="topbar" id="topbar">
     <a class="brand" href="#home" aria-label="Home"><span data-logo></span><span class="brand-name" data-brand></span></a>
     <nav class="nav" id="nav">
-      <a href="#home" data-nav="home">Home</a>
-      <a href="#about" data-nav="about">About</a>
-      <a href="#services" data-nav="services">Services</a>
-      <a href="#tests" data-nav="tests">Tests & Prices</a>
-      <a href="#reports" data-nav="reports">My Reports</a>
-      <a href="#gallery" data-nav="gallery">Gallery</a>
-      <a href="#contact" data-nav="contact">Contact</a>
+      <a href="#home" data-nav="home" style="--n:0">Home</a>
+      <a href="#about" data-nav="about" style="--n:1">About</a>
+      <a href="#services" data-nav="services" style="--n:2">Services</a>
+      <a href="#tests" data-nav="tests" style="--n:3">Tests & prices</a>
+      <a href="#reports" data-nav="reports" style="--n:4">My reports</a>
+      <a href="#gallery" data-nav="gallery" style="--n:5">Gallery</a>
+      <a href="#contact" data-nav="contact" style="--n:6">Contact</a>
     </nav>
     <div class="top-actions">
       <a class="cta-pill" href="#tests"><span class="cta-ic" data-icon="arrow"></span>Book a test</a>
@@ -96,11 +104,11 @@
           <button data-action="logout"><span data-icon="logout"></span> Log out</button>
         </div>
       </div>
-      <button class="icon-btn burger" id="burger" aria-label="Menu"><span data-icon="menu"></span></button>
+      <button class="icon-btn burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span class="burger-lines" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
   </header>
 
-  <main id="view" class="view"></main>
+  <main id="view" class="view" tabindex="-1"></main>
 
   <!-- ===================== FOOTER ===================== -->
   <footer class="footer">
@@ -108,15 +116,16 @@
       <div>
         <a class="brand light" href="#home"><span data-logo></span><span class="brand-name" data-brand></span></a>
         <p class="muted-l" data-tagline></p>
-        <p class="muted-l small">We are a booking & reporting service. Samples are collected and tested by our partner lab: <b data-partner></b>.</p>
+        <p class="muted-l small">We book your tests and send your reports. Samples are collected and tested by our partner lab: <b data-partner></b>.</p>
       </div>
       <div><h4>Explore</h4><a href="#services">Services</a><a href="#tests">Tests & prices</a><a href="#bookings">My bookings</a><a href="#reports">My reports</a></div>
       <div><h4>Visit us</h4><p class="muted-l small" data-address></p><p class="muted-l small" data-hours></p></div>
-      <div><h4>Contact</h4><a data-tel></a><a data-mail></a><a href="lab.html" class="small">Lab partner login →</a></div>
+      <div><h4>Contact</h4><a data-tel></a><a data-mail></a><a href="lab.html">Lab partner login</a></div>
     </div>
     <div class="footer-bottom">
       <span>© <span id="year"></span> <span data-brand></span>, Narasaraopet</span>
-      <span class="small">Results are for your doctor to interpret. This site doesn’t give medical advice.</span>
+      <nav aria-label="Legal"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of use</a></nav>
+      <span>Results are for your doctor to interpret. This site doesn’t give medical advice.</span>
     </div>
   </footer>
 

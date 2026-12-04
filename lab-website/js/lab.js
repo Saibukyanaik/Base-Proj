@@ -118,7 +118,7 @@
         <td><b>${esc(b.name)}</b><div class="small muted">+91 ${esc(b.phone)}</div>${info ? `<div class="tiny muted">${esc(info)}</div>` : ""}${(u.conditions || []).filter((c) => c !== "None").length ? `<div class="tiny" style="color:var(--coral)">${esc(u.conditions.filter((c) => c !== "None").join(", "))}</div>` : ""}</td>
         <td>${b.tests.map((id) => `<div class="small">• ${esc(tname(id))}</div>`).join("")}${Math.max(...b.tests.map((id) => (T.find((t) => t.id === id) || {}).fasting || 0)) ? `<span class="pill fast" style="margin-top:4px">Fasting test</span>` : ""}</td>
         <td><b>${inr(b.total)}</b><br>${b.paid ? `<span class="pill ok">Paid ${b.payMethod === "at-lab-paid" ? "at lab" : "online"}</span>` : `<span class="pill warn">Collect at counter</span>`}</td>
-        <td><span class="status ${b.status}">${st}</span>${b.status === "collected" ? `<div class="tiny muted" style="margin-top:6px">Report due ${fmtTime(b.reportEta)}</div>` : ""}</td>
+        <td><span class="status ${b.status}">${st}</span>${b.status === "collected" ? `<div class="tiny muted" style="margin-top:8px">Report due ${fmtTime(b.reportEta)}</div>` : ""}</td>
         <td><div class="desk-actions">
           ${!b.paid && b.status !== "cancelled" ? `<button class="btn btn-ghost btn-sm" data-paid="${b.id}">Mark paid</button>` : ""}
           ${b.status === "scheduled" ? `<button class="btn btn-dark btn-sm" data-collect="${b.id}">Verify & collect</button>` : ""}
@@ -149,7 +149,7 @@
     if (pk) {
       const b = DB.getBooking(pk.dataset.paidOk); closeModal();
       DB.updateBooking(b.id, { paid: true, payMethod: "at-lab-paid", paidAt: Date.now() });
-      DB.notify(b.phone, "Payment received", `We received ${inr(b.total)} at the lab for booking ${b.id}. Thank you!`, "paid");
+      DB.notify(b.phone, "Payment received", `We received ${inr(b.total)} at the lab for booking ${b.id}. Thank you.`, "paid");
       textPatient("paid", b, { total: b.total });
       toast("Marked as paid"); return render();
     }
@@ -160,8 +160,8 @@
         <form class="m-body" id="verify-form">
           <p class="muted">Ask the patient for the 4-digit visit code from their SMS / My bookings page.</p>
           <label class="field"><span>Visit code</span><input id="vcode" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:1.6rem;letter-spacing:.4em;text-align:center" required><small class="err" id="vcode-err"></small></label>
-          ${!b.paid ? `<div class="note warn">${icon("wallet")}<span>Not paid yet – collect ${inr(b.total)} at the counter.</span></div>` : ""}
-          <button class="btn btn-dark btn-block">${icon("drop")} Sample collected – start ${b.reportHours}h report clock</button>
+          ${!b.paid ? `<div class="note warn">${icon("wallet")}<span>Not paid yet. Collect ${inr(b.total)} at the counter.</span></div>` : ""}
+          <button class="btn btn-dark btn-block">${icon("drop")} Sample collected, start the ${b.reportHours} hour report clock</button>
         </form>`);
       setTimeout(() => $("#vcode").focus(), 50);
       $("#verify-form").addEventListener("submit", (ev) => {
@@ -171,7 +171,7 @@
         DB.updateBooking(b.id, { status: "collected", collectedAt: now, reportEta: eta });
         DB.notify(b.phone, "Sample collected", `Your sample for ${b.id} was collected at ${fmtTime(now)}. Your report will be ready by ${fmtTime(eta)}.`, "collected");
         textPatient("collected", b, { at: now, eta });
-        closeModal(); toast("Sample collected – patient notified"); render();
+        closeModal(); toast("Sample collected. Patient notified."); render();
       });
       return;
     }
@@ -191,10 +191,10 @@
         ev.preventDefault();
         const done = (report) => {
           const saved = DB.updateBooking(b.id, { status: "ready", readyAt: Date.now(), report });
-          if (!saved) { toast("Storage full – try a smaller file"); return; }
+          if (!saved) { toast("Storage is full. Try a smaller file."); return; }
           DB.notify(b.phone, "Report ready", `Your lab report for ${b.id} is ready. Open “My reports” on ${C.brand} to view and download it.`, "ready");
           textPatient("ready", b);
-          closeModal(); toast("Report sent – patient notified"); render();
+          closeModal(); toast("Report sent. Patient notified."); render();
         };
         const note = $("#rnote").value.trim();
         if (!file) return done({ note });
@@ -211,7 +211,7 @@
   window.addEventListener("storage", (e) => {
     if (e.key !== DB.prefix + "bookings") return;
     const all = DB.bookings(), fresh = all.filter((b) => !known.has(b.id));
-    fresh.forEach((b) => { known.add(b.id); toast(`New booking: ${b.name}, ${fmtDate(b.slot)} ${fmtTime(b.slot)} – ${b.tests.map(tname).join(", ")}`); });
+    fresh.forEach((b) => { known.add(b.id); toast(`New booking: ${b.name}, ${fmtDate(b.slot)} ${fmtTime(b.slot)}, ${b.tests.map(tname).join(", ")}`); });
     if (fresh.length) chime();
     render(fresh.map((b) => b.id));
   });

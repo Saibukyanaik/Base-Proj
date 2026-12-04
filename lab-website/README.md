@@ -27,6 +27,17 @@ A website for a third-party lab-booking service. Patients log in with their phon
 | Send report | Attach a PDF/photo and a note; the patient is notified and can download it |
 | Mark paid | For pay-at-lab patients |
 
+## Design system
+
+The site follows the owner's landing-page design rules (`SKILL.md`, "landing-page-design"):
+* **Type:** one typeface (Geist), no italics, weights up to semibold. Font sizes come only from named text styles (`--heading-1` … `--caption-5` in `css/style.css`), which sit on the Tailwind type scale.
+* **Spacing and corners:** spacing only from the `--s-*` tokens (2 to 96 px). Corner sizes only from the `--r-*` tokens (Tailwind radii).
+* **Colour:** flat dark backgrounds only from `#000000`, `#131209`, `#181818`, `#1F1F1F`, `#272727` and `#313131`, with gold (`#D8B878`) as the accent. The one gradient is the white-to-grey hero heading text.
+* **Motion:** one curve, `cubic-bezier(0.22, 1, 0.36, 1)`, at 500 ms for movement and 300 ms for colour. Only transform and opacity animate. Scroll reveals rise 32 px. Reduced motion is respected.
+* **Layout:** a floating, centred navigation bar with a full-height phone menu. One primary action ("Book a test") in each hero. A word-by-word tagline section, a final call to action, Privacy and Terms pages, and a branded 404 page.
+* **Icons:** Phosphor (MIT).
+* **Placeholders:** text in `{{ }}` (support phone, email, street address, partner lab name, business name, dates) marks facts the owner still has to supply. Change them in `js/data.js` and on the Privacy and Terms pages.
+
 ## Customise
 
 * **Name, address, phone, WhatsApp, lab hours, 2 h / 4 h rules, desk PIN:** edit `LAB_CONFIG` at the top of `js/data.js`.

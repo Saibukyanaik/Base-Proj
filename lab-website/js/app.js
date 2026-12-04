@@ -7,6 +7,7 @@
   const C = window.LAB_CONFIG, TESTS = window.LAB_TESTS, CATS = window.LAB_CATEGORIES;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const isPh = (v) => /\{\{.*\}\}/.test(String(v || ""));   // text in {{ }} is a placeholder the owner must replace
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
   const testById = (id) => TESTS.find((t) => t.id === id);
@@ -55,7 +56,7 @@
   function sms(html, ms = 9000) {
     const s = document.createElement("div");
     s.className = "sms";
-    s.innerHTML = `<div class="sms-ic">${icon("chat")}</div><div style="flex:1"><div class="sms-top"><span>Messages · ${esc(C.brand.toUpperCase())}</span><span>now</span></div><p>${html}</p><div class="demo">Demo SMS – shown on screen</div></div>`;
+    s.innerHTML = `<div class="sms-ic">${icon("chat")}</div><div style="flex:1"><div class="sms-top"><span>Messages · ${esc(C.brand.toUpperCase())}</span><span>now</span></div><p>${html}</p><div class="demo">Demo SMS, shown on screen</div></div>`;
     const kill = () => { s.classList.add("out"); setTimeout(() => s.remove(), 400); };
     s.onclick = kill;
     $("#sms-stack").prepend(s);
@@ -116,7 +117,7 @@
     } catch {}
     const note = $(".demo-note");
     if (otpMode === "sms") note.hidden = true;
-    if (otpMode === "server-demo") note.lastChild.textContent = " Server test mode: the OTP is shown on screen. Add your SMS Gateway login in server/.env to send real SMS.";
+    if (otpMode === "server-demo") note.lastChild.textContent = " Server test mode: the OTP is shown on screen. Add your SMS Gateway login on the setup page to send real SMS.";
   })();
   async function postJSON(url, data, token) {
     const headers = { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) };
@@ -169,7 +170,7 @@
     try {
       const r = await postJSON("api/otp/send", { phone: gatePhone });
       if (!r.ok) { setErr(errKey, r.error || "We couldn't send the OTP. Please try again."); return false; }
-      if (r.demoCode) sms(`<b>${esc(r.demoCode)}</b> is your ${esc(C.brand)} login OTP (server test mode – no SMS sent).`, 14000);
+      if (r.demoCode) sms(`<b>${esc(r.demoCode)}</b> is your ${esc(C.brand)} login OTP (server test mode, no SMS sent).`, 14000);
       else toast(`OTP sent by SMS to ${fmtPhone(gatePhone)}`, "send");
       startResendTimer(r.resendSeconds || 30);
       listenWebOtp();
@@ -184,7 +185,7 @@
     $("#gate-phone").addEventListener("submit", async (e) => {
       e.preventDefault();
       const p = $("#phone").value.trim();
-      if (!/^[6-9]\d{9}$/.test(p)) return setErr("phone", "Enter a valid 10-digit Indian mobile number.");
+      if (!/^[6-9]\d{9}$/.test(p)) return setErr("phone", "Enter a valid 10 digit Indian mobile number.");
       const btn = $("#gate-phone button[type=submit]");
       if (btn.disabled) return;
       gatePhone = p;
@@ -251,7 +252,7 @@
     // always open the start page right after logging in (no extra history entry)
     try { history.replaceState(null, "", location.pathname + location.search + "#" + (C.startPage || "home")); } catch {}
     enterSite();
-    toast(isNew ? `Welcome, ${state.user.name.split(" ")[0]}! Account created.` : `Welcome back, ${state.user.name.split(" ")[0]}!`, "spark");
+    toast(isNew ? `Welcome, ${state.user.name.split(" ")[0]}. Your account is ready.` : `Welcome back, ${state.user.name.split(" ")[0]}.`, "spark");
   }
   function logout() {
     DB.clearSession(); DB.setToken(null); state.user = null;
@@ -283,18 +284,27 @@
     $$("[data-tagline]").forEach((e) => (e.textContent = C.tagline));
     $$("[data-partner]").forEach((e) => (e.textContent = C.partnerLab));
     $$("[data-address]").forEach((e) => (e.textContent = C.address));
-    $$("[data-hours]").forEach((e) => (e.textContent = `Open daily ${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}`));
-    $$("[data-tel]").forEach((e) => { e.textContent = C.phone; e.href = "tel:" + C.phone.replace(/\s/g, ""); });
-    $$("[data-mail]").forEach((e) => { e.textContent = C.email; e.href = "mailto:" + C.email; });
+    $$("[data-hours]").forEach((e) => (e.textContent = `Open daily, ${hourLabel(C.hours.open)} to ${hourLabel(C.hours.close)}`));
+    $$("[data-tel]").forEach((e) => { e.textContent = C.phone; if (!isPh(C.phone)) e.href = "tel:" + C.phone.replace(/\s/g, ""); });
+    $$("[data-mail]").forEach((e) => { e.textContent = C.email; if (!isPh(C.email)) e.href = "mailto:" + C.email; });
     $("#year").textContent = new Date().getFullYear();
     paintIcons();
 
     const avatarBtn = $("#avatar-btn"), menu = $("#account-menu");
     avatarBtn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; avatarBtn.setAttribute("aria-expanded", String(!menu.hidden)); });
-    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; if (!e.target.closest("#nav,#burger")) $("#nav").classList.remove("open"); });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; if (!e.target.closest("#nav a,#burger") && $("#nav").classList.contains("open") && !e.target.closest("#nav")) setNav(false); });
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.hidden = true; });
-    $("#burger").addEventListener("click", (e) => { e.stopPropagation(); $("#nav").classList.toggle("open"); });
+    $("#burger").addEventListener("click", (e) => { e.stopPropagation(); setNav(!$("#nav").classList.contains("open")); });
+    $("#nav").addEventListener("click", (e) => { if (e.target === e.currentTarget) setNav(false); });
     window.addEventListener("scroll", () => $("#topbar").classList.toggle("scrolled", scrollY > 10), { passive: true });
+  }
+  function setNav(open) {
+    const nav = $("#nav"), b = $("#burger");
+    nav.classList.toggle("open", open);
+    b.classList.toggle("open", open);
+    document.body.classList.toggle("nav-open", open);
+    b.setAttribute("aria-expanded", String(open));
+    b.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   }
   const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
 
@@ -417,14 +427,14 @@
             <span class="o-ic tone-coral">${icon("bolt")}</span>
             <b>Continue with payment</b>
             <small>Pay ${inr(total)} online now. Visit the lab from</small>
-            <span class="o-time">${p.first ? fmtWhen(p.first) : "—"}</span>
+            <span class="o-time">${p.first ? fmtWhen(p.first) : "No slots"}</span>
             <small>Earliest: ${C.paidLeadHours} hours after booking</small>
           </button>
           <button class="opt ${co.paid === false ? "sel" : ""}" data-pay="0">
             <span class="o-ic tone-deep">${icon("wallet")}</span>
             <b>Continue without payment</b>
             <small>Pay ${inr(total)} at the lab counter. Visit from</small>
-            <span class="o-time">${q.first ? fmtWhen(q.first) : "—"}</span>
+            <span class="o-time">${q.first ? fmtWhen(q.first) : "No slots"}</span>
             <small>Earliest: ${C.unpaidLeadHours} hours after booking</small>
           </button>
         </div>
@@ -441,7 +451,7 @@
       const day = plan.days[co.dayIdx];
       const fast = needsFasting(co.ids);
       html = head("Pick your lab visit time") + `<div class="m-body">
-        <div class="note">${icon("info")}<span>${co.paid ? "Paid online" : "Pay at lab"}: the earliest you can visit is <b>${fmtWhen(plan.earliest)}</b> (${co.paid ? C.paidLeadHours : C.unpaidLeadHours} hours from now). Lab hours ${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}.</span></div>
+        <div class="note">${icon("info")}<span>${co.paid ? "Paid online" : "Pay at lab"}: the earliest you can visit is <b>${fmtWhen(plan.earliest)}</b> (${co.paid ? C.paidLeadHours : C.unpaidLeadHours} hours from now). Lab hours: ${hourLabel(C.hours.open)} to ${hourLabel(C.hours.close)}.</span></div>
         ${fast ? `<div class="note warn">${icon("drop")}<span>Some tests need <b>${fast} hours of fasting</b> (water is fine). A morning slot ☀ is best.</span></div>` : ""}
         <div class="day-tabs">${plan.days.map((d, i) => `<button class="day-tab ${i === co.dayIdx ? "on" : ""}" data-day="${i}">${fmtDay(d.day)}<small>${new Date(d.day).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small></button>`).join("")}</div>
         <div class="slots">${day ? day.slots.map((s) => `<button class="slot ${s === co.slot ? "on" : ""} ${new Date(s).getHours() < 10 ? "morning" : ""}" data-slot="${s}">${fmtTime(s)}</button>`).join("") : "<p>No slots available.</p>"}</div>
@@ -459,20 +469,20 @@
           <hr><div class="row"><span>Amount to pay</span><b style="font-size:1.3rem">${inr(total)}</b></div>
         </div>
         <div class="pay-methods">${methods.map(([id, ic, t, s]) => `<button class="pm ${m === id ? "sel" : ""}" data-method="${id}"><span class="pm-ic">${icon(ic)}</span><span><b>${t}</b><small>${s}</small></span><span class="radio"></span></button>`).join("")}</div>
-        <div class="note warn">${icon("lock")}<span>Demo payment – no money is taken. Connect a payment gateway (e.g. Razorpay) for real payments; card/UPI details are then entered on the gateway’s secure page.</span></div>
+        <div class="note warn">${icon("lock")}<span>Demo payment: no money is taken. Connect a payment gateway (e.g. Razorpay) for real payments; card/UPI details are then entered on the gateway’s secure page.</span></div>
         <div class="m-actions"><button class="btn btn-ghost" data-co-back>${icon("back")} Back</button><button class="btn btn-primary" data-co-pay>${icon("lock")} Pay ${inr(total)}</button></div>
       </div>`;
     }
 
     if (co.step === "paying") {
-      html = head("Processing payment…") + `<div class="m-body center"><div class="spinner"></div><p class="muted">Please don’t close this window.</p></div>`;
+      html = head("Processing payment…") + `<div class="m-body"><div class="skeleton" role="status" aria-label="Processing payment"><span class="sk-title"></span><span class="sk-box"></span><span></span><span class="sk-short"></span></div><p class="muted center">Please don’t close this window.</p></div>`;
     }
 
     if (co.step === "done") {
       const b = co.booking;
       html = `${prog}<div class="confetti" id="confetti"></div><div class="m-body success">
         <svg class="check-anim" viewBox="0 0 92 92"><circle cx="46" cy="46" r="42"/><path d="M28 47l12 12 24-26"/></svg>
-        <h3>You’re booked!</h3>
+        <h3>You’re booked</h3>
         <p class="muted">Booking <b>${b.id}</b> · ${b.paid ? "Paid " + inr(b.total) : "Pay " + inr(b.total) + " at the lab"}</p>
         <div class="summary-box" style="text-align:left">
           <div class="row"><span>Visit the lab</span><b>${fmtWhen(b.slot)}</b></div>
@@ -500,7 +510,7 @@
     const u = state.user, now = Date.now();
     // re-check the slot is still allowed (user may have waited on the screen)
     const plan = slotPlan(co.paid);
-    if (co.slot < plan.earliest) { co.slot = plan.first; co.step = 2; toast("That time has passed – please pick again", "clock"); return renderCheckout(); }
+    if (co.slot < plan.earliest) { co.slot = plan.first; co.step = 2; toast("That time has passed. Please pick another time.", "clock"); return renderCheckout(); }
     const rh = reportHoursFor(co.ids);
     const b = DB.addBooking({
       phone: u.phone, name: u.name, tests: co.ids, total: cartTotal(co.ids),
@@ -564,7 +574,6 @@
     ${pb && pb.src ? `<section class="promo wrap">
       <a class="promo-card" href="${esc(pb.link || "#tests")}" aria-label="${esc(pb.alt)}">
         <img src="${esc(pb.src)}" alt="${esc(pb.alt)}" width="${+pb.width || 1640}" height="${+pb.height || 924}" fetchpriority="high" data-parallax="0.06" data-parallax-max="14" onerror="this.closest('.promo').remove()">
-        <span class="promo-shine" aria-hidden="true"></span>
       </a>
     </section>` : ""}
     <section class="hero">
@@ -573,10 +582,9 @@
         <div>
           <div class="hello"><span class="wave">👋</span> ${greet}, ${esc(first)} · ${esc(C.city)}</div>
           <h1><span class="line"><span>Lab tests,</span></span><span class="line"><span><em>booked in a tap.</em></span></span><span class="line"><span>Reports in 2 hours.</span></span></h1>
-          <p class="hero-lead">Sugar tests, blood tests, thyroid, full-body packages and more at our partner lab in ${esc(C.city)}. Choose your tests, pick a time, walk in, and get your report on your phone.</p>
+          <p class="hero-lead">Sugar tests, blood tests, thyroid checks and full body packages at our partner lab in ${esc(C.city)}. Choose your tests, pick a time, visit the lab, and get your report on your phone.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a>
-            <a class="btn btn-ghost" href="#reports">${icon("file")} My reports</a>
           </div>
           <div class="hero-stats">
             <div><b data-count="${TESTS.length}">0</b><span>tests & packages</span></div>
@@ -592,12 +600,11 @@
             <svg class="tube" viewBox="0 0 120 300">
               <defs>
                 <clipPath id="tube-clip"><path d="M30 20h60v220a30 30 0 0 1-60 0z"/></clipPath>
-                <linearGradient id="blood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#a5261b"/></linearGradient>
               </defs>
               <g clip-path="url(#tube-clip)">
                 <rect x="0" y="0" width="120" height="300" fill="rgba(255,255,255,.14)"/>
                 <path class="wave2" d="M0 128 q15 -10 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V300 H0z" fill="#ff9c80"/>
-                <path class="wave1" d="M0 120 q15 -10 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V300 H0z" fill="url(#blood)"/>
+                <path class="wave1" d="M0 120 q15 -10 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V300 H0z" fill="#E2553F"/>
                 <circle class="bub" cx="52" cy="240" r="4" fill="rgba(255,255,255,.6)"/>
                 <circle class="bub" cx="70" cy="250" r="3" fill="rgba(255,255,255,.6)"/>
                 <circle class="bub" cx="60" cy="230" r="2.5" fill="rgba(255,255,255,.6)"/>
@@ -622,15 +629,15 @@
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">How it works</span><h2>Four steps. <em>No queue.</em></h2></div><p>We are the booking bridge between you and the lab. The lab knows you’re coming before you arrive.</p></div>
         <div class="steps">
-          <div class="step reveal" style="--i:0"><div class="s-ic">${icon("search")}</div><h3>Choose your tests</h3><p>Sugar, blood, thyroid or a full package – prices shown upfront.</p></div>
-          <div class="step reveal" style="--i:1"><div class="s-ic">${icon("wallet")}</div><h3>Pay now or at the lab</h3><p>Paid bookings can visit from 2 hours; pay-at-lab from 4 hours.</p></div>
-          <div class="step reveal" style="--i:2"><div class="s-ic">${icon("calendar")}</div><h3>Visit at your slot</h3><p>Show your 4-digit visit code. The lab already has your details.</p></div>
+          <div class="step reveal" style="--i:0"><div class="s-ic">${icon("search")}</div><h3>Choose your tests</h3><p>Sugar, blood, thyroid or a full package, with prices shown upfront.</p></div>
+          <div class="step reveal" style="--i:1"><div class="s-ic">${icon("wallet")}</div><h3>Pay now or at the lab</h3><p>Pay online to visit from 2 hours after booking, or pay at the lab to visit from 4 hours.</p></div>
+          <div class="step reveal" style="--i:2"><div class="s-ic">${icon("calendar")}</div><h3>Visit at your slot</h3><p>Show your visit code at the counter. The lab already has your details.</p></div>
           <div class="step reveal" style="--i:3"><div class="s-ic">${icon("file")}</div><h3>Report in 2 hours</h3><p>We SMS you when it’s ready. View and download it here.</p></div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="services" style="padding-top:20px">
+    <section class="section" id="services" style="padding-top:24px">
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Our services</span><h2>Everything for your <em>lab visit</em></h2></div><p>One account for booking, paying, reminders and keeping all your medical reports safe.</p></div>
         <div class="services">
@@ -642,29 +649,31 @@
             <span class="more">See tests & prices ${icon("arrow")}</span>
           </a>
           <a class="svc reveal" href="#reports" style="--i:1"><div class="svc-ic tone-mint">${icon("file")}</div><h3>Lab reports</h3><p>Reports arrive within 2 hours of sample collection. Download any time.</p><span class="more">My reports ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#tests" style="--i:2"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Blood sample collection</h3><p>Trained staff, sterile single-use needles and a quick, comfortable draw.</p><span class="more">Book now ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#tests" style="--i:2"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Blood sample collection</h3><p>Give your sample at the partner lab at the time you booked.</p><span class="more">Book now ${icon("arrow")}</span></a>
           <a class="svc reveal" href="#bookings" style="--i:3"><div class="svc-ic tone-amber">${icon("clock")}</div><h3>Smart time slots</h3><p>Pick a time that suits you. Morning slots marked for fasting tests.</p><span class="more">My bookings ${icon("arrow")}</span></a>
           <a class="svc reveal" href="#notifications" style="--i:4"><div class="svc-ic tone-violet">${icon("bell")}</div><h3>SMS updates</h3><p>Booking confirmation, visit code and “report ready” alerts.</p><span class="more">Notifications ${icon("arrow")}</span></a>
-          <a class="svc reveal" href="#profile" style="--i:5"><div class="svc-ic tone-deep">${icon("shield")}</div><h3>Health profile & locker</h3><p>Blood group, height, weight, conditions – plus upload old reports.</p><span class="more">My profile ${icon("arrow")}</span></a>
+          <a class="svc reveal" href="#profile" style="--i:5"><div class="svc-ic tone-deep">${icon("shield")}</div><h3>Health profile & locker</h3><p>Blood group, height, weight and conditions, plus a place for old reports.</p><span class="more">My profile ${icon("arrow")}</span></a>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:20px">
+    ${taglineHTML(["Choose", "your", "test", "online.", "Walk", "in", "at", "your", "time.", "Your", "report", "reaches", "your", "phone", "*within", "*two", "*hours."])}
+
+    <section class="section" style="padding-top:24px">
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Popular tests</span><h2>Most booked in <em>${esc(C.city)}</em></h2></div><a class="btn btn-ghost" href="#tests">All ${TESTS.length} tests ${icon("arrow")}</a></div>
         <div class="tests">${pop.map(testCard).join("")}</div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:20px">
+    <section class="section" style="padding-top:24px">
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Health packages</span><h2>More tests, <em>lower price</em></h2></div><p>Bundled checkups priced below the sum of the individual tests.</p></div>
         <div class="tests">${pkgs.map(testCard).join("")}</div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:20px">
+    <section class="section" style="padding-top:24px">
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Pay now or later</span><h2>Your choice. <em>Your time.</em></h2></div><p>Paying online lets the lab prepare sooner, so you can visit earlier.</p></div>
         <div class="compare">
@@ -676,14 +685,15 @@
 
     ${aboutHTML()}
     ${galleryHTML()}
-    ${contactHTML()}`;
+    ${contactHTML()}
+    ${finalCtaHTML()}`;
   }
 
   function aboutHTML() {
     const a = C.about;
     if (!a || !a.photo) return "";
     const who = a.name ? `${a.name}, ${a.role}` : a.role;
-    return `<section class="section" id="about-teaser" style="padding-top:20px">
+    return `<section class="section" id="about-teaser" style="padding-top:24px">
       <div class="wrap">
         <div class="about-hero reveal">
           <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" loading="lazy" data-parallax="0.18" data-parallax-max="60" data-parallax-desktop onerror="this.closest('#about-teaser').remove()">
@@ -695,7 +705,7 @@
             <ul class="about-points">
               <li>${icon("phone")}<span><b>Talk to a real person</b>Call or WhatsApp us at ${esc(C.phone)} for help with booking or reports.</span></li>
               <li>${icon("shield")}<span><b>Trusted partner lab</b>Samples are collected and tested by ${esc(C.partnerLab)}.</span></li>
-              <li>${icon("clock")}<span><b>Open every day</b>${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}, with reports within ${C.reportHours} hours of your sample.</span></li>
+              <li>${icon("clock")}<span><b>Open every day</b>${hourLabel(C.hours.open)} to ${hourLabel(C.hours.close)}, with reports within ${C.reportHours} hours of your sample.</span></li>
             </ul>
             <div class="hero-cta" style="margin-top:4px"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#about">More about us ${icon("arrow")}</a></div>
           </div>
@@ -711,12 +721,12 @@
     const nTests = TESTS.filter((t) => t.cat !== "packages").length, nPk = TESTS.length - nTests;
     return `
     ${a.photo ? `<section class="about-page-hero">
-      <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" fetchpriority="high" data-parallax="0.22" data-parallax-max="90" data-parallax-desktop>
+      <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" fetchpriority="high" data-parallax="0.22" data-parallax-max="80" data-parallax-desktop>
       <div class="wrap about-page-copy">
         <div class="hello">${icon("pin")} ${esc(C.city)}, ${esc(C.district)}</div>
         <h1 class="serif"><span class="line"><span>Your bridge</span></span><span class="line"><span><em>to better health</em></span></span><span class="line"><span>in ${esc(C.city)}.</span></span></h1>
         <p class="hero-lead">“Setu” means bridge. ${esc(C.brand)} connects you to a trusted lab: you choose your tests online, we make sure the lab is ready for you, and your report comes to your phone.</p>
-        <div class="hero-cta"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">${icon("pin")} Visit us</a></div>
+        <div class="hero-cta"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a></div>
       </div>
       ${who ? `<span class="about-chip">${a.name ? `<b>${esc(a.name)}</b>` : ""}<span>${esc(a.role)}</span></span>` : ""}
     </section>` : ""}
@@ -726,28 +736,48 @@
         <div class="sec-head reveal"><div><span class="eyebrow">What we do</span><h2>Lab tests without <em>the hassle</em></h2></div><p>We handle the booking and the waiting. You just come in at your time.</p></div>
         <div class="services">
           <div class="svc reveal" style="--i:0"><div class="svc-ic tone-coral">${icon("drop")}</div><h3>Book any test</h3><p>${nTests} tests and ${nPk} health packages: sugar, blood, thyroid, cholesterol, vitamins, fever panels and more, with prices shown upfront.</p></div>
-          <div class="svc reveal" style="--i:1"><div class="svc-ic tone-amber">${icon("calendar")}</div><h3>The lab knows you're coming</h3><p>Pick a time. Your booking reaches the lab instantly, and you get a 4-digit visit code by SMS.</p></div>
+          <div class="svc reveal" style="--i:1"><div class="svc-ic tone-amber">${icon("calendar")}</div><h3>The lab knows you're coming</h3><p>Pick a time. Your booking reaches the lab instantly, and you get a visit code by SMS.</p></div>
           <div class="svc reveal" style="--i:2"><div class="svc-ic tone-mint">${icon("file")}</div><h3>Reports on your phone</h3><p>Your report is ready within ${C.reportHours} hours of giving your sample. We text you when it's ready.</p></div>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:10px">
+    ${taglineHTML(["You", "choose", "the", "test.", "The", "lab", "gets", "ready", "for", "you.", "Your", "report", "comes", "to", "*your", "*phone."])}
+
+    <section class="section" style="padding-top:8px">
       <div class="wrap">
         <div class="about-stats reveal">
           <div><b>${TESTS.length}</b><span>tests & packages</span></div>
           <div><b>${C.reportHours} h</b><span>to your report</span></div>
-          <div><b>${hourLabel(C.hours.open).replace(" ", "")}–${hourLabel(C.hours.close).replace(" ", "")}</b><span>open every day</span></div>
+          <div><b>${hourLabel(C.hours.open).replace(" ", "")} to ${hourLabel(C.hours.close).replace(" ", "")}</b><span>open every day</span></div>
           <div><b>SMS</b><span>updates at every step</span></div>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:10px">
+    <section class="section" style="padding-top:8px">
       <div class="wrap">
         <div class="about-cta reveal">
           <div><span class="eyebrow">Ready when you are</span><h2 class="serif">Book your test in <em>under a minute</em></h2><p class="muted">Questions first? Call or WhatsApp us at ${esc(C.phone)}.</p></div>
           <div class="hero-cta" style="margin:0"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#contact">Contact us</a></div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* B11 tagline: words start muted and light up one at a time as the section scrolls into view.
+     Words starting with * are shown in gold once lit. */
+  function taglineHTML(words) {
+    return `<section class="tagline" aria-label="${esc(words.map((w) => w.replace(/^\*/, "")).join(" "))}">
+      <div class="wrap"><p aria-hidden="true">${words.map((w) => `<span class="w${w.startsWith("*") ? " gold" : ""}">${esc(w.replace(/^\*/, ""))}</span>`).join(" ")}</p></div>
+    </section>`;
+  }
+  function finalCtaHTML() {
+    return `<section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="final-cta reveal">
+          <div><span class="eyebrow">Ready when you are</span><h2>Book your lab test <em>in under a minute</em></h2><p class="muted">Pay online to visit from ${C.paidLeadHours} hours, or pay at the lab and visit from ${C.unpaidLeadHours} hours.</p></div>
+          <a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a>
         </div>
       </div>
     </section>`;
@@ -768,29 +798,31 @@
   }
 
   function contactHTML() {
-    const q = encodeURIComponent(C.address);
-    return `<section class="section" id="contact" style="padding-top:20px">
+    const q = encodeURIComponent(isPh(C.address) ? `${C.city}, ${C.district}` : C.address);
+    return `<section class="section" id="contact" style="padding-top:24px">
       <div class="wrap">
         <div class="sec-head reveal"><div><span class="eyebrow">Visit & contact</span><h2>Find us in <em>${esc(C.city)}</em></h2></div></div>
         <div class="contact">
           <div class="contact-card reveal">
             <h3>${esc(C.partnerLab)}</h3>
             <div class="c-row">${icon("pin")}<div><b>Address</b><span>${esc(C.address)}</span></div></div>
-            <div class="c-row">${icon("clock")}<div><b>Lab hours</b><span>Every day, ${hourLabel(C.hours.open)} – ${hourLabel(C.hours.close)}</span></div></div>
-            <div class="c-row">${icon("phone")}<div><b>Call us</b><span><a href="tel:${C.phone.replace(/\s/g, "")}">${esc(C.phone)}</a></span></div></div>
-            <div class="c-row">${icon("chat")}<div><b>WhatsApp</b><span><a href="https://wa.me/${esc(C.whatsapp)}" target="_blank" rel="noopener">Message us</a></span></div></div>
+            <div class="c-row">${icon("clock")}<div><b>Lab hours</b><span>Every day, ${hourLabel(C.hours.open)} to ${hourLabel(C.hours.close)}</span></div></div>
+            <div class="c-row">${icon("phone")}<div><b>Call us</b><span>${isPh(C.phone) ? esc(C.phone) : `<a href="tel:${C.phone.replace(/\s/g, "")}">${esc(C.phone)}</a>`}</span></div></div>
+            ${C.whatsapp ? `<div class="c-row">${icon("whatsapp")}<div><b>WhatsApp</b><span><a href="https://wa.me/${esc(C.whatsapp)}" target="_blank" rel="noopener">Message us</a></span></div></div>` : ""}
             <a class="btn btn-light" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${icon("pin")} Get directions</a>
           </div>
           <div class="map reveal" style="--i:1">${C.embedMap === false ? `<a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${icon("pin")}<b>${esc(C.city)}</b><span>${esc(C.district)}</span><span class="btn btn-dark btn-sm">Open in Google Maps ${icon("arrow")}</span></a>` : `<iframe title="Map of ${esc(C.city)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(C.city + ", Andhra Pradesh")}&z=14&output=embed"></iframe>`}</div>
         </div>
-        <div style="margin-top:56px">
+        <div style="margin-top:64px">
           <div class="sec-head reveal" style="margin-bottom:24px"><div><span class="eyebrow">FAQ</span><h2>Good to <em>know</em></h2></div></div>
           <div class="faq reveal">
-            <details><summary>Do I need to fast before a sugar test?</summary><p>For Fasting Blood Sugar (FBS), lipid profile and most packages, don’t eat for 10–12 hours (water is fine). For Post-Lunch sugar (PPBS), come exactly 2 hours after your meal. HbA1c and Random sugar need no fasting.</p></details>
-            <details><summary>Why can I visit sooner if I pay online?</summary><p>Paid bookings are confirmed to the lab immediately so they can prepare – you can visit from ${C.paidLeadHours} hours after booking. Pay-at-lab bookings can visit from ${C.unpaidLeadHours} hours.</p></details>
+            <details><summary>Do I need to fast before a sugar test?</summary><p>For Fasting Blood Sugar (FBS), lipid profile and most packages, don’t eat for 10 to 12 hours (water is fine). For Post Lunch sugar (PPBS), come exactly 2 hours after your meal. HbA1c and Random sugar need no fasting.</p></details>
+            <details><summary>Why can I visit sooner if I pay online?</summary><p>Paid bookings are confirmed to the lab right away so it can prepare, and you can visit from ${C.paidLeadHours} hours after booking. If you pay at the lab, you can visit from ${C.unpaidLeadHours} hours after booking.</p></details>
             <details><summary>When will I get my report?</summary><p>Most reports are ready within ${C.reportHours} hours of giving your sample. Some special tests (like Vitamin D and B12) can take up to 6 hours. We send an SMS when it’s ready.</p></details>
-            <details><summary>What should I bring?</summary><p>Your phone (for the 4-digit visit code), any doctor’s prescription, and a photo ID. If paying at the lab, cash and UPI are accepted.</p></details>
-            <details><summary>Can I cancel a booking?</summary><p>Yes – open “My bookings” and cancel any visit that hasn’t happened yet. Online payments are refunded to the same account.</p></details>
+            <details><summary>What should I bring?</summary><p>Your phone (for your visit code), any doctor’s prescription, and a photo ID. If you chose to pay at the lab, bring the amount shown in your booking.</p></details>
+            <details><summary>Can I cancel a booking?</summary><p>Yes. Open “My bookings” and cancel any visit that hasn’t happened yet.</p></details>
+            <details><summary>Do I need a doctor’s prescription?</summary><p>No. You can book any test yourself. If your doctor gave you a prescription, bring it to the lab.</p></details>
+            <details><summary>Can I book a test for a family member?</summary><p>Each booking is made in the name of the account that is logged in. To book for someone else, log in with their mobile number.</p></details>
           </div>
         </div>
       </div>
@@ -825,7 +857,7 @@
     const up = all.filter((b) => b.status === "scheduled" || b.status === "collected");
     const past = all.filter((b) => b.status === "ready" || b.status === "cancelled");
     const list = state.bookTab === "upcoming" ? up : past;
-    return `<section class="wrap page-head"><span class="eyebrow">My bookings</span><h1>Your lab <em>visits</em></h1><p>Show the 4-digit visit code at the lab counter. We’ll SMS you when your report is ready.</p></section>
+    return `<section class="wrap page-head"><span class="eyebrow">My bookings</span><h1>Your lab <em>visits</em></h1><p>Show your visit code at the lab counter. We’ll send you an SMS when your report is ready.</p></section>
     <section class="wrap">
       <div class="tabs"><button class="${state.bookTab === "upcoming" ? "on" : ""}" data-btab="upcoming">Upcoming (${up.length})</button><button class="${state.bookTab === "past" ? "on" : ""}" data-btab="past">Completed (${past.length})</button></div>
       <div class="bk-list">${list.length ? list.map(bookingCard).join("") : `<div class="empty"><div class="e-ic">${icon("calendar")}</div><h3>${state.bookTab === "upcoming" ? "No upcoming visits" : "Nothing here yet"}</h3><p>Book a test and it will show up here.</p><br><a class="btn btn-primary" href="#tests">Book a test</a></div>`}</div>
@@ -846,8 +878,8 @@
       <div class="bk-grid">
         <div class="kv"><small>Visit time</small><b>${fmtWhen(b.slot)}</b></div>
         <div class="kv"><small>Payment</small><b>${b.paid ? `<span style="color:var(--ok)">Paid</span> ${inr(b.total)}` : `Pay ${inr(b.total)} at lab`}</b></div>
-        <div class="kv"><small>${b.status === "ready" ? "Report ready" : "Report expected"}</small><b>${b.status === "ready" ? fmtWhen(b.readyAt) : b.status === "cancelled" ? "—" : "by " + fmtWhen(eta)}</b></div>
-        <div class="kv code"><small>Visit code</small><b>${b.status === "cancelled" ? "—" : b.visitCode}</b></div>
+        <div class="kv"><small>${b.status === "ready" ? "Report ready" : "Report expected"}</small><b>${b.status === "ready" ? fmtWhen(b.readyAt) : b.status === "cancelled" ? "Not needed" : "by " + fmtWhen(eta)}</b></div>
+        <div class="kv code"><small>Visit code</small><b>${b.status === "cancelled" ? "None" : b.visitCode}</b></div>
       </div>
       ${b.status !== "cancelled" ? `<div class="timeline"><span class="fill" style="width:${stepIdx * 33.3}%"></span>
         <div class="tl done"><span class="dot">${icon("check")}</span>Booked<small>${fmtWhen(b.createdAt)}</small></div>
@@ -864,7 +896,7 @@
   function tickCountdowns() {
     $$(".countdown[data-until]").forEach((el) => {
       const ms = +el.dataset.until - Date.now();
-      el.lastElementChild.textContent = ms > 0 ? `${el.dataset.label} ${dur(ms)}` : el.dataset.label === "Visit in" ? "Your slot is now – head to the lab" : "Report due any moment";
+      el.lastElementChild.textContent = ms > 0 ? `${el.dataset.label} ${dur(ms)}` : el.dataset.label === "Visit in" ? "Your slot is now. Please head to the lab." : "Report due any moment";
     });
   }
 
@@ -875,17 +907,17 @@
     const docs = DB.docs(u.phone);
     return `<section class="wrap page-head"><span class="eyebrow">Lab reports</span><h1>Your <em>reports</em>, all in one place</h1><p>Reports from your lab visits appear here automatically. You can also keep old reports and prescriptions in your personal locker.</p></section>
     <section class="wrap">
-      ${pending.length ? `<div class="note" style="margin-bottom:18px">${icon("clock")}<span>${pending.length} report${pending.length > 1 ? "s are" : " is"} on the way. <a class="link-btn" href="#bookings">Track in My bookings</a></span></div>` : ""}
+      ${pending.length ? `<div class="note" style="margin-bottom:16px">${icon("clock")}<span>${pending.length} report${pending.length > 1 ? "s are" : " is"} on the way. <a class="link-btn" href="#bookings">Track in My bookings</a></span></div>` : ""}
       <div class="rp-grid">${ready.length ? ready.map((b, i) => `
         <article class="rp reveal" style="--i:${i}">
           <div class="rp-ic">${icon("file")}</div>
-          <div><div class="bk-id">${b.id}</div><h3 style="font-size:1.05rem;margin-top:4px">${b.tests.map((id) => esc(testById(id)?.name || id)).join(", ")}</h3></div>
-          <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ok">${icon("check")} Ready ${fmtWhen(b.readyAt)}</span><span class="pill">${icon("drop")} Sample ${fmtWhen(b.collectedAt)}</span></div>
+          <div><div class="bk-id">${b.id}</div><h3 class="title-2" style="margin-top:4px">${b.tests.map((id) => esc(testById(id)?.name || id)).join(", ")}</h3></div>
+          <div class="meta" style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill ok">${icon("check")} Ready ${fmtWhen(b.readyAt)}</span><span class="pill">${icon("drop")} Sample ${fmtWhen(b.collectedAt)}</span></div>
           ${b.report?.note ? `<p class="small muted">Lab note: ${esc(b.report.note)}</p>` : ""}
-          <div class="bk-actions">${b.report?.dataUrl ? `<a class="btn btn-dark btn-sm" href="${b.report.dataUrl}" download="${esc(b.report.fileName || b.id + "-report")}">${icon("download")} Download</a><button class="btn btn-ghost btn-sm" data-view-report="${b.id}">View</button>` : `<span class="small muted">The lab marked this ready – collect the printed copy at the counter, or ask them to upload the PDF.</span>`}</div>
+          <div class="bk-actions">${b.report?.dataUrl ? `<a class="btn btn-dark btn-sm" href="${b.report.dataUrl}" download="${esc(b.report.fileName || b.id + "-report")}">${icon("download")} Download</a><button class="btn btn-ghost btn-sm" data-view-report="${b.id}">View</button>` : `<span class="small muted">The lab marked this ready. Collect the printed copy at the counter, or ask the lab to upload the PDF.</span>`}</div>
         </article>`).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e-ic">${icon("file")}</div><h3>No lab reports yet</h3><p>After your sample is collected, the report shows up here within ${C.reportHours} hours.</p></div>`}</div>
 
-      <div class="sec-head" style="margin:56px 0 20px"><div><span class="eyebrow">Personal locker</span><h2 style="font-size:2.4rem">Old reports & <em>prescriptions</em></h2></div></div>
+      <div class="sec-head" style="margin:64px 0 24px"><div><span class="eyebrow">Personal locker</span><h2 style="font-size:2.4rem">Old reports & <em>prescriptions</em></h2></div></div>
       <label class="upload-zone" id="upload-zone">
         ${icon("upload")}<b>Upload a report or prescription</b><span class="small muted">PDF or photo, up to 1.5 MB · stored privately on this device</span>
         <input type="file" id="doc-file" accept="application/pdf,image/*" hidden>
@@ -899,14 +931,46 @@
   }
   function handleDocFile(file) {
     if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) return toast("File too large – max 1.5 MB", "info");
+    if (file.size > 1.5 * 1024 * 1024) return toast("This file is over 1.5 MB. Choose a smaller file.", "info");
     const r = new FileReader();
     r.onload = () => {
       const ok = DB.addDoc(state.user.phone, { name: file.name, type: file.type, size: file.size, dataUrl: r.result });
-      if (!ok) return toast("Storage full – delete an old file first", "info");
+      if (!ok) return toast("Storage is full. Delete an old file first.", "info");
       toast("Saved to your locker", "upload"); route();
     };
     r.readAsDataURL(file);
+  }
+
+  function pageNotFound() {
+    return `<section class="wrap page-head"><span class="eyebrow">Error 404</span><h1>We couldn’t find <em>that page</em></h1><p>The link may be old or mistyped. Go back to the start or book a test.</p>
+      <div class="hero-cta" style="margin-top:12px"><a class="btn btn-primary" href="#tests">Book a test ${icon("arrow")}</a><a class="btn btn-ghost" href="#${esc(C.startPage || "home")}">Back to the start</a></div></section>`;
+  }
+  const ph = (t) => `<span class="ph">${esc(t)}</span>`;
+  function pagePrivacy() {
+    return `<section class="wrap page-head"><span class="eyebrow">Privacy policy</span><h1>How we handle <em>your data</em></h1><p>Last updated ${ph("{{effective date}}")}. This policy is provided by ${ph("{{legal business name}}")}, the operator of ${esc(C.brand)}.</p></section>
+    <section class="wrap legal">
+      <h2>What we collect</h2>
+      <ul><li>Your mobile number and name, to log you in and to name your bookings.</li><li>Profile details you choose to add: email, gender, date of birth, blood group, height, weight, address, emergency contact, health conditions, allergies and medicines.</li><li>Your bookings, visit codes and reports, and any files you upload to your locker.</li></ul>
+      <h2>Where it is kept</h2>
+      <p>In this version of the website, your profile, bookings and uploaded files are saved in your browser on this device. To send OTPs and SMS updates, your mobile number and the message are sent to our server and our SMS gateway. The server keeps only a coded (hashed) form of your number to limit how many messages can be sent.</p>
+      <h2>Who we share it with</h2>
+      <p>When you book, your name, mobile number, tests and the health details shown to the lab (age, gender, blood group and conditions) are shared with our partner lab, ${isPh(C.partnerLab) ? ph(C.partnerLab) : esc(C.partnerLab)}, so it can prepare for your visit. We do not sell your data.</p>
+      <h2>Your choices</h2>
+      <p>You can edit your profile, delete files from your locker and log out at any time. To ask for a copy of your data or to have it deleted, contact us at ${isPh(C.email) ? ph(C.email) : esc(C.email)}.</p>
+    </section>`;
+  }
+  function pageTerms() {
+    return `<section class="wrap page-head"><span class="eyebrow">Terms of use</span><h1>Terms for using <em>${esc(C.brand)}</em></h1><p>Last updated ${ph("{{effective date}}")}. ${esc(C.brand)} is operated by ${ph("{{legal business name}}")}.</p></section>
+    <section class="wrap legal">
+      <h2>The service</h2>
+      <p>${esc(C.brand)} lets you book lab tests at our partner lab in ${esc(C.city)}, choose a visit time and receive your reports. Samples are collected and tested by the partner lab.</p>
+      <h2>Bookings and payments</h2>
+      <p>If you pay online, you can visit from ${C.paidLeadHours} hours after booking. If you pay at the lab, you can visit from ${C.unpaidLeadHours} hours after booking. You can cancel any visit that hasn’t happened yet from “My bookings”. Prices are shown before you book.</p>
+      <h2>Reports and medical advice</h2>
+      <p>Reports are prepared by the partner lab. ${esc(C.brand)} does not give medical advice. Please discuss your results with your doctor.</p>
+      <h2>Contact</h2>
+      <p>Questions about these terms: ${isPh(C.email) ? ph(C.email) : esc(C.email)}.</p>
+    </section>`;
   }
 
   function pageNotifications() {
@@ -938,7 +1002,7 @@
     const bks = DB.bookingsFor(u.phone);
     const conds = u.conditions || [];
     const C2 = 2 * Math.PI * 46;
-    return `<section class="wrap" style="padding-top:34px">
+    return `<section class="wrap" style="padding-top:32px">
       <div class="profile-hero reveal">
         <span class="avatar xl">${esc(initials(u.name))}</span>
         <div>
@@ -950,10 +1014,10 @@
       </div>
 
       <div class="vitals">
-        <div class="vital reveal" style="--i:0"><div class="v-ic tone-coral">${icon("drop")}</div><small>Blood group</small><b>${esc(u.bloodGroup || "—")}</b></div>
-        <div class="vital reveal" style="--i:1"><div class="v-ic tone-mint">${icon("ruler")}</div><small>Height</small><b>${u.height ? esc(u.height) + " <span>cm</span>" : "—"}</b></div>
-        <div class="vital reveal" style="--i:2"><div class="v-ic tone-amber">${icon("scale")}</div><small>Weight</small><b>${u.weight ? esc(u.weight) + " <span>kg</span>" : "—"}</b></div>
-        <div class="vital reveal" style="--i:3"><div class="v-ic tone-violet">${icon("pulse")}</div><small>BMI</small><b id="bmi-v">${bmi ? `${bmi.v} <span style="color:${bmi.color}">${bmi.cat}</span>` : "—"}</b><div class="bmi-bar"><i id="bmi-i" style="left:${bmi ? bmi.pos : 0}%;${bmi ? "" : "display:none"}"></i></div></div>
+        <div class="vital reveal" style="--i:0"><div class="v-ic tone-coral">${icon("drop")}</div><small>Blood group</small><b>${esc(u.bloodGroup || "Not set")}</b></div>
+        <div class="vital reveal" style="--i:1"><div class="v-ic tone-mint">${icon("ruler")}</div><small>Height</small><b>${u.height ? esc(u.height) + " <span>cm</span>" : "Not set"}</b></div>
+        <div class="vital reveal" style="--i:2"><div class="v-ic tone-amber">${icon("scale")}</div><small>Weight</small><b>${u.weight ? esc(u.weight) + " <span>kg</span>" : "Not set"}</b></div>
+        <div class="vital reveal" style="--i:3"><div class="v-ic tone-violet">${icon("pulse")}</div><small>BMI</small><b id="bmi-v">${bmi ? `${bmi.v} <span style="color:${bmi.color}">${bmi.cat}</span>` : "Not set"}</b><div class="bmi-bar"><span class="seg" style="width:18.5%;background:#7CC4F2"></span><span class="seg" style="width:31.5%;background:#3FBF8F"></span><span class="seg" style="width:16%;background:#F3A93A"></span><span class="seg" style="width:34%;background:#E2553F"></span><i id="bmi-i" style="left:${bmi ? bmi.pos : 0}%;${bmi ? "" : "display:none"}"></i></div></div>
       </div>
 
       <form id="profile-form" novalidate>
@@ -1022,7 +1086,7 @@
     });
     const upd = () => {
       const b = bmiInfo(f.height.value, f.weight.value);
-      $("#bmi-v").innerHTML = b ? `${b.v} <span style="color:${b.color}">${b.cat}</span>` : "—";
+      $("#bmi-v").innerHTML = b ? `${b.v} <span style="color:${b.color}">${b.cat}</span>` : "Not set";
       const i = $("#bmi-i"); i.style.display = b ? "" : "none"; if (b) i.style.left = b.pos + "%";
       const a = ageOf(f.dob.value); $("#age").textContent = a !== "" ? a + " yrs" : "";
     };
@@ -1034,10 +1098,10 @@
       const d = Object.fromEntries(new FormData(f).entries());
       Object.keys(d).forEach((k) => (d[k] = String(d[k]).trim()));
       if (d.name.length < 2) { f.name.focus(); return toast("Please enter your name", "info"); }
-      if (d.username && !/^[a-zA-Z0-9_.]{3,20}$/.test(d.username)) return setErr("username", "3–20 letters, numbers, _ or .");
+      if (d.username && !/^[a-zA-Z0-9_.]{3,20}$/.test(d.username)) return setErr("username", "Use 3 to 20 letters, numbers, _ or .");
       if (d.username && DB.usernameTaken(d.username, state.user.phone)) return setErr("username", "That username is taken.");
       if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return setErr("pemail", "Enter a valid email.");
-      if (d.emergencyPhone && !/^[6-9]\d{9}$/.test(d.emergencyPhone)) return setErr("ephone", "Enter a 10-digit mobile number.");
+      if (d.emergencyPhone && !/^[6-9]\d{9}$/.test(d.emergencyPhone)) return setErr("ephone", "Enter a 10 digit mobile number.");
       d.conditions = $$("[data-cond].on", f).map((b) => b.dataset.cond);
       state.user = DB.saveUser({ ...state.user, ...d });
       refreshChrome(); toast("Profile saved"); route();
@@ -1054,13 +1118,13 @@
     const raw = location.hash.replace(/^#\/?/, "") || C.startPage || "home";
     const name = raw.split("/")[0];
     const page = SECTION_ROUTES[name] ? "home" : name;
-    const pages = { home: pageHome, about: pageAbout, tests: pageTests, bookings: pageBookings, reports: pageReports, profile: pageProfile, notifications: pageNotifications };
-    const fn = pages[page] || pageHome;
+    const pages = { home: pageHome, about: pageAbout, tests: pageTests, bookings: pageBookings, reports: pageReports, profile: pageProfile, notifications: pageNotifications, privacy: pagePrivacy, terms: pageTerms };
+    const fn = pages[page] || pageNotFound;
     const view = $("#view");
     view.innerHTML = fn();
     if (page !== lastPage) { view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter"); }
     $$("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === (SECTION_ROUTES[name] ? name : page)));
-    $("#nav").classList.remove("open");
+    setNav(false);
 
     if (page === "tests") {
       renderTestGrid();
@@ -1139,6 +1203,7 @@
       if (a === "checkout") startCheckout();
       if (a === "close-modal") closeModal();
       if (a === "logout") logout();
+      if (a === "skip") { e.preventDefault(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); }
     });
     $("#scrim").addEventListener("click", closeCart);
     $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" && co?.step !== "paying") closeModal(); });
@@ -1166,7 +1231,7 @@
     const id = b.id;
     DB.updateBooking(id, { status: "cancelled", cancelledAt: Date.now() });
     DB.pushLabFeed({ type: "cancel", bookingId: id });
-    DB.notify(b.phone, "Booking cancelled", `Booking ${id} has been cancelled.${b.paid ? " Your payment of " + inr(b.total) + " will be refunded in 3–5 working days." : ""}`, "cancel");
+    DB.notify(b.phone, "Booking cancelled", `Booking ${id} has been cancelled.${b.paid ? " Your online payment of " + inr(b.total) + " will be refunded to the same account." : ""}`, "cancel");
     state.seenNotes = new Set(DB.notes(b.phone).map((n) => n.id));
     toast("Booking cancelled", "x"); route();
     textPatient("cancel", { id, total: b.total, paid: b.paid });
@@ -1194,7 +1259,7 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bar = document.createElement("div"); bar.className = "scroll-progress"; bar.setAttribute("aria-hidden", "true");
     const btn = document.createElement("button"); btn.className = "scroll-top"; btn.setAttribute("aria-label", "Back to top");
-    btn.innerHTML = `<span class="pour" aria-hidden="true"><span class="pour-liquid"><i></i></span></span>${icon("arrow")}`;
+    btn.innerHTML = `<span class="pour" aria-hidden="true"><span class="pour-liquid"><svg class="pour-wave" viewBox="0 0 120 8" preserveAspectRatio="none"><path fill="currentColor" d="M0 4 Q7.5 0 15 4 T30 4 T45 4 T60 4 T75 4 T90 4 T105 4 T120 4 V8 H0z"/></svg></span></span>${icon("up")}`;
     document.body.append(bar, btn);
     const liquid = btn.querySelector(".pour-liquid");
     btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }));
@@ -1204,9 +1269,19 @@
       const max = document.documentElement.scrollHeight - innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
       bar.style.transform = `scaleX(${p})`;
-      liquid.style.height = (8 + p * 92).toFixed(1) + "%";
+      liquid.style.transform = `translateY(${((1 - (0.08 + p * 0.92)) * 100).toFixed(1)}%)`;
       btn.classList.toggle("show", scrollY > 450);
       btn.classList.toggle("full", p > .98);
+      // B11 tagline: light words one at a time, in reading order, as the section passes a trigger line
+      $$(".tagline").forEach((sec) => {
+        const words = $$(".w", sec);
+        if (reduce) { words.forEach((w) => w.classList.add("lit")); return; }
+        const r = sec.getBoundingClientRect();
+        const prog = (innerHeight * 0.8 - r.top) / (r.height + innerHeight * 0.3);
+        const n = Math.max(+sec.dataset.lit || 0, Math.round(Math.min(1, Math.max(0, prog)) * words.length));
+        sec.dataset.lit = n;
+        words.forEach((w, i) => w.classList.toggle("lit", i < n));
+      });
       const wide = innerWidth >= 860, vc = innerHeight / 2;
       $$("[data-parallax]").forEach((el) => {
         if (reduce || (el.hasAttribute("data-parallax-desktop") && !wide)) { el.style.setProperty("--py", "0px"); return; }

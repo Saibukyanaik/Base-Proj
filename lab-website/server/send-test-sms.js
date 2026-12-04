@@ -17,7 +17,7 @@ const user = process.env.SMSGATE_USERNAME, pass = process.env.SMSGATE_PASSWORD;
 const phone = String(process.argv[2] || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
 
 if (!user || !pass) { console.log("✖ SMSGATE_USERNAME / SMSGATE_PASSWORD are empty in server/.env. Copy them from the SMS Gateway app (Cloud Server section)."); process.exit(1); }
-if (!/^[6-9]\d{9}$/.test(phone)) { console.log("Usage: node server/send-test-sms.js 98XXXXXXXX   (your 10-digit mobile number)"); process.exit(1); }
+if (!/^[6-9]\d{9}$/.test(phone)) { console.log("Usage: node server/send-test-sms.js 98XXXXXXXX   (your 10 digit mobile number)"); process.exit(1); }
 
 const auth = "Basic " + Buffer.from(user + ":" + pass).toString("base64");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

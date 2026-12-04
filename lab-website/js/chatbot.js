@@ -50,6 +50,9 @@
     return `<div class="m-test"><span>${A.esc(t.name)}<br><b>${A.inr(t.price)}</b>${t.fasting ? ` · ${t.fasting}h fasting` : ""}</span><button data-chat-add="${t.id}" class="${on ? "added" : ""}">${on ? "Added ✓" : "Add"}</button></div>`;
   };
   const btns = (list) => `<div class="m-btns">${list.map(([l, h]) => h.startsWith("http") || h.startsWith("tel:") ? `<a href="${h}" target="_blank" rel="noopener">${l}</a>` : `<button data-chat-go="${h}">${l}</button>`).join("")}</div>`;
+  const isPh = (v) => /\{\{.*\}\}/.test(String(v || ""));
+  // only offer call / WhatsApp buttons once real numbers are set in js/data.js
+  const contactBtns = () => [...(!isPh(C.phone) ? [["📞 Call " + C.phone, "tel:" + C.phone.replace(/\s/g, "")]] : []), ...(C.whatsapp ? [["💬 WhatsApp", "https://wa.me/" + C.whatsapp]] : [])];
   const has = (s, words) => words.some((w) => new RegExp("\\b" + w, "i").test(s));
 
   function findTests(s) {
@@ -67,10 +70,10 @@
     const u = A.user();
 
     if (has(s, ["hi", "hello", "hey", "namaste", "namaskaram", "good morning", "good evening"]) && s.length < 25)
-      return `Hello! 😊 Ask me about a test (e.g. “HbA1c price”), booking, payment or your report.`;
+      return `Hello 😊 Ask me about a test (for example “HbA1c price”), booking, payment or your report.`;
 
     if (has(s, ["human", "person", "agent", "call", "support", "whatsapp", "talk", "complain", "problem", "issue", "help me"]))
-      return `Sorry for any trouble. You can reach our team directly:${btns([["📞 Call " + C.phone, "tel:" + C.phone.replace(/\s/g, "")], ["💬 WhatsApp", "https://wa.me/" + C.whatsapp]])}<br><span class="tiny">We’re available ${A.hourLabel(C.hours.open)} – ${A.hourLabel(C.hours.close)} every day.</span>`;
+      return `Sorry for the trouble. You can reach our team at <b>${A.esc(C.phone)}</b>.${contactBtns().length ? btns(contactBtns()) : ""}<br><span class="tiny">We’re available every day, ${A.hourLabel(C.hours.open)} to ${A.hourLabel(C.hours.close)}.</span>`;
 
     if (has(s, ["report", "result", "status", "ready"])) {
       const bks = A.bookings().filter((b) => b.status !== "cancelled");
@@ -79,32 +82,32 @@
       const names = b.tests.map((id) => A.testById(id)?.name).join(", ");
       const st = {
         scheduled: `is <b>booked</b> for <b>${A.fmtWhen(b.slot)}</b>. Visit code: <b>${b.visitCode}</b>. Report will be ready within ${b.reportHours}h after your sample.`,
-        collected: `— sample collected ✅. Report expected by <b>${A.fmtWhen(b.reportEta)}</b>.`,
-        ready: `— <b>report is ready</b> 🎉`,
+        collected: `: sample collected ✅. Report expected by <b>${A.fmtWhen(b.reportEta)}</b>.`,
+        ready: `: <b>your report is ready</b> 🎉`,
       }[b.status];
       return `Your latest booking <b>${b.id}</b> (${A.esc(names)}) ${st}${btns(b.status === "ready" ? [["Open my reports", "#reports"]] : [["My bookings", "#bookings"]])}`;
     }
 
     if (has(s, ["pay", "payment", "upi", "cash", "without", "later", "card", "refund"]))
-      return `You have two options when booking:<br>• <b>Continue with payment</b> – pay online now and visit the lab from <b>${C.paidLeadHours} hours</b> after booking.<br>• <b>Continue without payment</b> – pay at the lab counter (cash/UPI) and visit from <b>${C.unpaidLeadHours} hours</b> after booking.<br>Cancelled online payments are refunded in 3–5 working days.${btns([["Go to cart", "cart"]])}`;
+      return `You have two options when booking:<br>• <b>Continue with payment</b>: pay online now and visit the lab from <b>${C.paidLeadHours} hours</b> after booking.<br>• <b>Continue without payment</b>: pay at the lab counter and visit from <b>${C.unpaidLeadHours} hours</b> after booking.<br>Online payments for cancelled visits are refunded to the same account.${btns([["Go to cart", "cart"]])}`;
 
     if (has(s, ["fast", "empty stomach", "eat", "food", "breakfast", "water"]))
-      return `🍽️ <b>Fasting guide</b><br>• <b>FBS (fasting sugar)</b>: no food for 10 hours. Water is fine.<br>• <b>Lipid profile</b> & most packages: 10–12 hours fasting.<br>• <b>PPBS (post-lunch sugar)</b>: come exactly 2 hours after your meal.<br>• <b>HbA1c, RBS, CBP, Thyroid</b>: no fasting needed.<br>Take your regular medicines unless your doctor says otherwise.`;
+      return `🍽️ <b>Fasting guide</b><br>• <b>FBS (fasting sugar)</b>: no food for 10 hours. Water is fine.<br>• <b>Lipid profile</b> & most packages: 10 to 12 hours fasting.<br>• <b>PPBS (post lunch sugar)</b>: come exactly 2 hours after your meal.<br>• <b>HbA1c, RBS, CBP, Thyroid</b>: no fasting needed.<br>Take your regular medicines unless your doctor says otherwise.`;
 
     if (has(s, ["time", "timing", "open", "close", "hours", "sunday", "holiday", "when"]) && !has(s, ["report"]))
-      return `🕖 The lab is open <b>every day, ${A.hourLabel(C.hours.open)} – ${A.hourLabel(C.hours.close)}</b>.<br>The next slot you can book right now is <b>${A.fmtWhen(A.slotPlan(true).first)}</b> (if you pay online) or <b>${A.fmtWhen(A.slotPlan(false).first)}</b> (pay at lab).`;
+      return `🕖 The lab is open <b>every day, ${A.hourLabel(C.hours.open)} to ${A.hourLabel(C.hours.close)}</b>.<br>The next slot you can book right now is <b>${A.fmtWhen(A.slotPlan(true).first)}</b> (if you pay online) or <b>${A.fmtWhen(A.slotPlan(false).first)}</b> (pay at lab).`;
 
     if (has(s, ["where", "location", "address", "map", "direction", "narasaraopet", "reach"]))
-      return `📍 <b>${A.esc(C.partnerLab)}</b><br>${A.esc(C.address)}${btns([["Open in Maps", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(C.address)], ["Contact section", "#contact"]])}`;
+      return `📍 <b>${A.esc(C.partnerLab)}</b><br>${A.esc(C.address)}${btns([["Open in Maps", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(isPh(C.address) ? C.city + ", " + C.district : C.address)], ["Contact section", "#contact"]])}`;
 
     if (has(s, ["cancel", "reschedule", "change time", "change slot"]))
-      return `You can cancel any upcoming visit from <b>My bookings</b>. To change the time, cancel and book a new slot – it only takes a minute.${btns([["My bookings", "#bookings"]])}`;
+      return `You can cancel any upcoming visit from <b>My bookings</b>. To change the time, cancel and book a new slot. It only takes a minute.${btns([["My bookings", "#bookings"]])}`;
 
     if (has(s, ["profile", "blood group", "account", "name", "email", "height", "weight", "username"]))
-      return `You can update your name, username, email, blood group, height, weight and more in your profile (top-right corner).${btns([["Open my profile", "#profile"]])}`;
+      return `You can update your name, username, email, blood group, height, weight and more in your profile (the round button at the top right).${btns([["Open my profile", "#profile"]])}`;
 
     if (has(s, ["book", "appointment", "slot", "schedule", "how to", "visit"]))
-      return `Booking takes under a minute:<br>1️⃣ Add tests from <b>Tests & Prices</b><br>2️⃣ Open the cart → <b>Book a lab visit</b><br>3️⃣ Choose pay now (visit from ${C.paidLeadHours}h) or pay at lab (visit from ${C.unpaidLeadHours}h)<br>4️⃣ Pick a time – you’ll get an SMS with your visit code.${btns([["Browse tests", "#tests"], ...(A.cart().length ? [["Checkout now", "checkout"]] : [])])}`;
+      return `Booking takes under a minute:<br>1️⃣ Add tests from <b>Tests & prices</b><br>2️⃣ Open the cart → <b>Book a lab visit</b><br>3️⃣ Choose pay now (visit from ${C.paidLeadHours}h) or pay at lab (visit from ${C.unpaidLeadHours}h)<br>4️⃣ Pick a time. You’ll get an SMS with your visit code.${btns([["Browse tests", "#tests"], ...(A.cart().length ? [["Checkout now", "checkout"]] : [])])}`;
 
     if (has(s, ["package", "full body", "checkup", "check up"])) {
       const p = T.filter((t) => t.cat === "packages");
@@ -120,11 +123,11 @@
     if (found.length) return `Here’s what I found:<div class="m-list">${found.map(testRow).join("")}</div>${btns([["See all tests", "#tests"]])}`;
 
     if (has(s, ["thank", "thanks", "ok", "okay", "great", "super"]))
-      return `You’re welcome! Wishing you good health 🌿`;
+      return `You’re welcome. Wishing you good health 🌿`;
 
     if (has(s, ["pain", "fever", "sick", "symptom", "doctor", "medicine", "normal range", "high", "low"]))
-      return `I can’t give medical advice, but I can help you book the tests your doctor suggested. For symptoms or report interpretation, please consult your doctor.${btns([["Fever panel", "#tests"], ["Talk to a person", "tel:" + C.phone.replace(/\s/g, "")]])}`;
+      return `I can’t give medical advice, but I can help you book the tests your doctor suggested. For symptoms or report interpretation, please consult your doctor.${btns([["Fever panel", "#tests"], ...contactBtns()])}`;
 
-    return `Sorry, I didn’t catch that. Try asking things like:<br>• “Thyroid test price”<br>• “Do I need to fast?”<br>• “Is my report ready?”${btns([["Talk to a person", "https://wa.me/" + C.whatsapp]])}`;
+    return `Sorry, I didn’t catch that. Try asking things like:<br>• “Thyroid test price”<br>• “Do I need to fast?”<br>• “Is my report ready?”${contactBtns().length ? btns(contactBtns()) : ""}`;
   }
 })();

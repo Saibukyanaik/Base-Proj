@@ -29,10 +29,19 @@ function serveStatic(req, res, url) {
   const ext = path.extname(file).toLowerCase();
   // only site files: never the server code, dotfiles or anything outside the site
   if (!file.startsWith(SITE_DIR + path.sep) || PRIVATE.some((d) => file.startsWith(d)) || /[\\/]\./.test(rel) || !TYPES[ext])
-    return json(res, 404, { error: "Not found" });
+    return notFound(res);
   fs.readFile(file, (err, data) => {
-    if (err) return json(res, 404, { error: "Not found" });
+    if (err) return notFound(res);
     res.writeHead(200, { "Content-Type": TYPES[ext], "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600", "X-Content-Type-Options": "nosniff" });
+    res.end(data);
+  });
+}
+
+/* branded 404 page (same one Netlify shows) */
+function notFound(res) {
+  fs.readFile(path.join(SITE_DIR, "404.html"), (err, data) => {
+    if (err) return json(res, 404, { error: "Not found" });
+    res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
     res.end(data);
   });
 }

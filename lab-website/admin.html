@@ -5,26 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SMS Setup · LabSetu</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#070707">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .setup { width: min(640px, 100% - 32px); margin: 0 auto; padding: 40px 0 80px; display: grid; gap: 18px; }
-    .setup h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 6vw, 3.2rem); }
-    .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; display: grid; gap: 14px; }
-    .card h2 { font-size: 1.1rem; display: flex; gap: 10px; align-items: center; }
-    .card h2 .n { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--on-gold); display: grid; place-items: center; font-size: .85rem; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .setup { width: min(640px, 100% - 32px); margin: 0 auto; padding: var(--s-900) 0 var(--s-800); display: grid; gap: var(--s-200); }
+    .setup h1 { font: var(--heading-2); }
+    .setup > div:first-child { display: grid; gap: var(--s-100); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3xl); padding: var(--s-300); display: grid; gap: var(--s-100); }
+    .card h2 { font: var(--heading-6); display: flex; gap: var(--s-100); align-items: center; }
+    .card h2 .n { width: 28px; height: 28px; border-radius: var(--r-full); background: var(--gold); color: var(--on-gold); display: grid; place-items: center; font: var(--caption-3); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-100); }
     @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
-    .state { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: .92rem; font-weight: 600; }
-    .state.ok { background: var(--mint-soft); color: var(--mint); }
-    .state.bad { background: var(--coral-soft); color: #ffb4a6; }
-    .state.wait { background: var(--amber-soft); color: var(--amber); }
-    ol.howto { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: .92rem; display: grid; gap: 4px; }
-    details summary { cursor: pointer; font-weight: 700; color: var(--teal); }
+    .state { display: flex; gap: var(--s-75); align-items: flex-start; padding: var(--s-100) var(--s-200); border-radius: var(--r-xl); font: var(--body-4); background: var(--surface-3); border: 1px solid var(--line-2); }
+    .state.ok { color: var(--teal); border-color: var(--teal); }
+    .state.bad { color: var(--coral); border-color: var(--coral); }
+    .state.wait { color: var(--amber); border-color: var(--amber); }
+    ol.howto { margin: 0; padding-left: var(--s-300); color: var(--ink-2); font: var(--body-6); display: grid; gap: var(--s-50); }
+    details summary { cursor: pointer; font: var(--button-sm); color: var(--gold); }
   </style>
 </head>
 <body>
@@ -63,14 +64,14 @@
         </div>
         <h2 style="margin-top:8px"><span class="n">3</span> Lab details</h2>
         <div class="grid2">
-          <label class="field"><span>Lab desk PIN (6–10 digits)</span><input id="labPin" inputmode="numeric" maxlength="10" autocomplete="off"></label>
+          <label class="field"><span>Lab desk PIN (6 to 10 digits)</span><input id="labPin" inputmode="numeric" maxlength="10" autocomplete="off"></label>
           <label class="field"><span>Which SIM sends SMS</span><select id="sim"><option value="">Phone's default</option><option value="1">SIM 1</option><option value="2">SIM 2</option></select></label>
           <label class="field"><span>Lab name (shown in SMS)</span><input id="partnerLab" maxlength="60" placeholder="Partner Diagnostic Lab, Narasaraopet"></label>
           <label class="field"><span>Website address</span><input id="siteUrl" placeholder="https://..."></label>
         </div>
         <details>
           <summary>Advanced: gateway address</summary>
-          <label class="field" style="margin-top:10px"><span>Leave as is for Cloud Server mode</span><input id="gwUrl" placeholder="https://api.sms-gate.app/3rdparty/v1"></label>
+          <label class="field" style="margin-top:12px"><span>Leave as is for Cloud Server mode</span><input id="gwUrl" placeholder="https://api.sms-gate.app/3rdparty/v1"></label>
         </details>
         <small class="err" id="save-err"></small>
         <button class="btn btn-primary" id="save-btn">Save & check login</button>
@@ -154,7 +155,7 @@
           await new Promise((res) => setTimeout(res, 3000));
           const st = await call("sms-state", { id: r.id }).catch(() => null);
           if (!st) continue;
-          if (st.state === "Delivered") { box.innerHTML = `<div class="state ok">✅ Delivered! Check the phone. Login OTPs now arrive the same way.</div>`; break; }
+          if (st.state === "Delivered") { box.innerHTML = `<div class="state ok">✅ Delivered. Check the phone. Login OTPs now arrive the same way.</div>`; break; }
           if (st.state === "Sent") box.innerHTML = `<div class="state ok">✅ Sent by your phone. It should arrive in a few seconds.</div>`;
           if (st.state === "Failed") { box.innerHTML = `<div class="state bad">❌ The phone couldn't send it: ${esc(st.error || "unknown error")}. Check the SIM has SMS balance and the app has SMS permission.</div>`; break; }
           if (i === 19 && st.state === "Pending") box.innerHTML = `<div class="state bad">⏳ Your phone hasn't picked it up yet. Open SMS Gateway, make sure the service is started and the phone has internet, and set battery to Unrestricted.</div>`;
