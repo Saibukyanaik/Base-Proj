@@ -764,7 +764,7 @@ select option { background: var(--surface-2); color: var(--ink); }
 
 /* about us: wide picture with the text on its dark left side */
 .about-hero { position: relative; border-radius: 28px; overflow: hidden; min-height: 600px; display: flex; align-items: center; background: #05090c; box-shadow: inset 0 0 0 1px rgba(216, 184, 120, .22), 0 40px 90px -40px #000; isolation: isolate; }
-.about-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; z-index: -2; transform: scale(1.03); animation: promoZoom 18s ease-in-out infinite alternate; }
+.about-bg { position: absolute; inset: -9% 0 auto; width: 100%; height: 118%; object-fit: cover; object-position: 70% center; z-index: -2; transform: scale(1.03); animation: promoZoom 18s ease-in-out infinite alternate; }
 .about-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(4, 8, 11, .94) 0%, rgba(4, 8, 11, .82) 34%, rgba(4, 8, 11, .25) 58%, transparent 75%), linear-gradient(0deg, rgba(4, 8, 11, .55), transparent 30%); }
 .about-copy { position: relative; display: grid; gap: 16px; width: min(560px, 54%); padding: 56px; }
 .about-copy h2 { font-size: clamp(2.1rem, 4vw, 3.3rem); }
@@ -789,7 +789,7 @@ select option { background: var(--surface-2); color: var(--ink); }
 
 /* About page: full-width picture hero like the home page */
 .about-page-hero { position: relative; min-height: min(88vh, 780px); display: flex; align-items: center; overflow: hidden; isolation: isolate; background: #05090c; border-bottom: 1px solid rgba(216, 184, 120, .15); }
-.about-page-hero .about-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% center; z-index: -2; animation: promoZoom 20s ease-in-out infinite alternate; }
+.about-page-hero .about-bg { position: absolute; inset: -12% 0 auto; width: 100%; height: 124%; object-fit: cover; object-position: 72% center; z-index: -2; animation: promoZoom 20s ease-in-out infinite alternate; }
 .about-page-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(4, 8, 11, .95) 0%, rgba(4, 8, 11, .85) 30%, rgba(4, 8, 11, .3) 55%, transparent 72%), linear-gradient(0deg, var(--bg) 0%, transparent 22%); }
 .about-page-copy { padding-block: 70px; }
 .about-page-copy > * { max-width: 560px; }
@@ -818,6 +818,31 @@ select option { background: var(--surface-2); color: var(--ink); }
   .about-stats > div:nth-child(n+3) { border-top: 1px solid var(--line); }
   .about-cta { padding: 28px 22px; }
 }
+
+.tone-violet { background: rgba(169, 155, 255, .14); color: var(--violet); }
+/* nothing decorative may widen the page sideways (iPhones ignore overflow on body alone) */
+html { overflow-x: clip; }
+/* Our services: the last small card would sit alone in its row, so let it span the row */
+.services > .svc.feature ~ .svc:last-child { grid-column: 1 / -1; }
+
+/* ---------- scroll effects ---------- */
+[data-parallax] { translate: 0 var(--py, 0px); will-change: translate; }
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 95; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, var(--teal), var(--gold) 55%, var(--coral)); box-shadow: 0 0 12px rgba(216, 184, 120, .6); pointer-events: none; }
+.scroll-top { position: fixed; right: calc(30px + env(safe-area-inset-right, 0px)); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 69; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: #0d0d0c; box-shadow: inset 0 0 0 1.5px rgba(216, 184, 120, .55), 0 14px 30px -10px #000; opacity: 0; transform: translateY(16px) scale(.8); pointer-events: none; transition: opacity .35s, transform .45s var(--spring), box-shadow .3s; }
+.scroll-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.scroll-top:hover { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 0 5px rgba(216, 184, 120, .15), 0 14px 30px -10px #000; }
+.scroll-top > .ic { position: relative; z-index: 2; width: 20px; height: 20px; transform: rotate(-90deg); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); transition: transform .3s var(--spring); }
+.scroll-top:hover > .ic { transform: rotate(-90deg) translateX(3px); }
+.scroll-top.full > .ic { color: #fff; }
+/* the "pour": liquid rises in the vial as you scroll down */
+.pour { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; }
+.pour-liquid { position: absolute; left: 0; right: 0; bottom: 0; height: 8%; background: linear-gradient(180deg, #ff7a59, #b8261b); transition: height .25s ease-out; }
+.pour-liquid i { position: absolute; left: -50%; bottom: calc(100% - 3px); width: 200%; height: 10px; background: radial-gradient(circle at 10px -4px, transparent 9px, #ff7a59 10px) 0 0 / 20px 10px repeat-x; animation: pourWave 1.4s linear infinite; }
+.pour-liquid::after { content: ""; position: absolute; left: 22%; top: 18%; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, .55); animation: bubble 2.4s ease-in infinite; }
+@keyframes pourWave { to { transform: translateX(20px); } }
+#chat:not([hidden]) ~ .scroll-top { opacity: 0; pointer-events: none; }
+@media (max-width: 720px) { .scroll-top { right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; } }
+@media (prefers-reduced-motion: reduce) { [data-parallax] { translate: none; } .pour-liquid i, .pour-liquid::after { animation: none; } }
 
 /* marquee & banners */
 .marquee { background: #0c0c0b; color: var(--ink); border-block: 1px solid rgba(216, 184, 120, .25); box-shadow: none; }

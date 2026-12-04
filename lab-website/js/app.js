@@ -563,7 +563,7 @@
     return `
     ${pb && pb.src ? `<section class="promo wrap">
       <a class="promo-card" href="${esc(pb.link || "#tests")}" aria-label="${esc(pb.alt)}">
-        <img src="${esc(pb.src)}" alt="${esc(pb.alt)}" width="${+pb.width || 1640}" height="${+pb.height || 924}" fetchpriority="high" onerror="this.closest('.promo').remove()">
+        <img src="${esc(pb.src)}" alt="${esc(pb.alt)}" width="${+pb.width || 1640}" height="${+pb.height || 924}" fetchpriority="high" data-parallax="0.06" data-parallax-max="14" onerror="this.closest('.promo').remove()">
         <span class="promo-shine" aria-hidden="true"></span>
       </a>
     </section>` : ""}
@@ -586,7 +586,7 @@
           ${missing.length ? `<div class="banner">${icon("user")}<p>Complete your profile (${missing.map((m) => ({ bloodGroup: "blood group", height: "height", weight: "weight", email: "email" }[m])).join(", ")}) so the lab has your details.</p><a class="btn btn-dark btn-sm" href="#profile">Complete profile</a></div>` : ""}
           ${next ? `<div class="banner" style="background:var(--mint-soft);border-color:rgba(111,211,189,.3)">${icon("calendar")}<p>Next visit: <b>${fmtWhen(next.slot)}</b> · code <b>${next.visitCode}</b> · ${esc(next.status === "collected" ? "report being prepared" : "booked")}</p><a class="btn btn-dark btn-sm" href="#bookings">View</a></div>` : ""}
         </div>
-        <div class="hero-art" aria-hidden="true">
+        <div class="hero-art" aria-hidden="true" data-parallax="-0.12" data-parallax-max="70">
           <div class="orb-ring r2"></div><div class="orb-ring"></div>
           <div class="orb">
             <svg class="tube" viewBox="0 0 120 300">
@@ -686,7 +686,7 @@
     return `<section class="section" id="about-teaser" style="padding-top:20px">
       <div class="wrap">
         <div class="about-hero reveal">
-          <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" loading="lazy" onerror="this.closest('#about').remove()">
+          <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" loading="lazy" data-parallax="0.18" data-parallax-max="60" data-parallax-desktop onerror="this.closest('#about-teaser').remove()">
           <span class="about-chip">${a.name ? `<b>${esc(a.name)}</b>` : ""}<span>${esc(a.role)}</span></span>
           <div class="about-copy">
             <span class="eyebrow">About us</span>
@@ -711,7 +711,7 @@
     const nTests = TESTS.filter((t) => t.cat !== "packages").length, nPk = TESTS.length - nTests;
     return `
     ${a.photo ? `<section class="about-page-hero">
-      <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" fetchpriority="high">
+      <img class="about-bg" src="${esc(a.photo)}" alt="${esc(who)}" width="${+a.width || 1264}" height="${+a.height || 848}" fetchpriority="high" data-parallax="0.22" data-parallax-max="90" data-parallax-desktop>
       <div class="wrap about-page-copy">
         <div class="hello">${icon("pin")} ${esc(C.city)}, ${esc(C.district)}</div>
         <h1 class="serif"><span class="line"><span>Your bridge</span></span><span class="line"><span><em>to better health</em></span></span><span class="line"><span>in ${esc(C.city)}.</span></span></h1>
@@ -1074,7 +1074,7 @@
       ["dragleave", "drop"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.remove("drag"); }));
       z.addEventListener("drop", (e) => handleDocFile(e.dataTransfer.files[0]));
     }
-    syncAddButtons(); reveal(); counters(); spotlight(); tickCountdowns(); refreshChrome();
+    syncAddButtons(); reveal(); counters(); spotlight(); tickCountdowns(); refreshChrome(); scrollFx();
 
     if (SECTION_ROUTES[name]) {
       const el = document.getElementById(SECTION_ROUTES[name]);
@@ -1188,8 +1188,43 @@
      BOOT
      ====================================================================== */
   function enterSite() { refreshChrome(); route(); }
+  /* ---------- scroll effects: gold progress line, "pour" back-to-top vial, parallax pictures ---------- */
+  let scrollFx = () => {};
+  function initScrollFx() {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const bar = document.createElement("div"); bar.className = "scroll-progress"; bar.setAttribute("aria-hidden", "true");
+    const btn = document.createElement("button"); btn.className = "scroll-top"; btn.setAttribute("aria-label", "Back to top");
+    btn.innerHTML = `<span class="pour" aria-hidden="true"><span class="pour-liquid"><i></i></span></span>${icon("arrow")}`;
+    document.body.append(bar, btn);
+    const liquid = btn.querySelector(".pour-liquid");
+    btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }));
+    let ticking = false;
+    function update() {
+      ticking = false;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      bar.style.transform = `scaleX(${p})`;
+      liquid.style.height = (8 + p * 92).toFixed(1) + "%";
+      btn.classList.toggle("show", scrollY > 450);
+      btn.classList.toggle("full", p > .98);
+      const wide = innerWidth >= 860, vc = innerHeight / 2;
+      $$("[data-parallax]").forEach((el) => {
+        if (reduce || (el.hasAttribute("data-parallax-desktop") && !wide)) { el.style.setProperty("--py", "0px"); return; }
+        const r = (el.parentElement || el).getBoundingClientRect();
+        if (r.bottom < -200 || r.top > innerHeight + 200) return;
+        const lim = +el.dataset.parallaxMax || 60;
+        const off = Math.max(-lim, Math.min(lim, (vc - (r.top + r.height / 2)) * +el.dataset.parallax));
+        el.style.setProperty("--py", off.toFixed(1) + "px");
+      });
+    }
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    scrollFx = () => requestAnimationFrame(update);
+  }
+
   function boot() {
-    initChrome(); initGate(); initEvents();
+    initChrome(); initGate(); initEvents(); initScrollFx();
     const s = DB.session();
     if (s && DB.getUser(s)?.name) {
       state.user = DB.getUser(s);
